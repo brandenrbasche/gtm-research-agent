@@ -10,7 +10,25 @@
 // show and explain than our own small reconnect loop.
 
 import { getRun } from "workflow/api";
+import { WorkflowWorldError } from "workflow/errors";
 import type { RunEndedEvent, StepEvent } from "@/lib/progress-events";
+
+// On Vercel, a badly formed run ID (say, a mistyped URL) makes run storage
+// answer 400, and `run.exists` throws instead of returning false. Locally it
+// returns false. Both cases mean "no such run", so both become a 404.
+//
+// Decision: only a 400 from storage counts as "not found".
+// Rejected: catching every storage error, which would hide real outages or
+// rate limits behind a 404; and checking the ID's format ourselves, which
+// would copy a format the SDK doesn't publish.
+async function runExists(run: ReturnType<typeof getRun>) {
+  try {
+    return await run.exists;
+  } catch (error) {
+    if (WorkflowWorldError.is(error) && error.status === 400) return false;
+    throw error;
+  }
+}
 
 export async function GET(
   request: Request,
@@ -20,7 +38,7 @@ export async function GET(
   const startIndex = Number(new URL(request.url).searchParams.get("startIndex") ?? 0);
 
   const run = getRun(runId);
-  if (!(await run.exists)) {
+  if (!(await runExists(run))) {
     return Response.json({ error: "run not found" }, { status: 404 });
   }
 
