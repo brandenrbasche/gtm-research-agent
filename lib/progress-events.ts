@@ -15,6 +15,7 @@ export type StepEvent = {
   status: "started" | "progress" | "finished";
   ms?: number; // how long the step took; only on "finished"
   note?: string; // on "progress", e.g. "still building · 2m 15s"
+  companyName?: string; // on searchWeb's start, so the page has a title before anything is saved
   // What the step found, for the rep to see. Each step that has something to
   // show adds its own named field here, so the page knows how to draw it.
   sources?: Source[]; // from searchWeb

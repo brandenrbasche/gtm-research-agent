@@ -8,7 +8,7 @@ export async function searchWeb(companyName: string): Promise<Finding[]> {
   "use step";
 
   const startedAt = Date.now();
-  await reportProgress({ step: "searchWeb", status: "started" });
+  await reportProgress({ step: "searchWeb", status: "started", companyName });
 
   // Three searches at once (see lib/tavily.ts). If any one fails, the whole
   // step retries, and all three run again.

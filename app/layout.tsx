@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
+import { PlusIcon } from "@/components/ui/icons";
 import "./globals.css";
 import { Sidebar } from "./sidebar";
 
@@ -33,7 +34,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="font-semibold">
               GTM Research
             </Link>
-            <Link href="/" className={buttonStyles("ghost")}>
+            <Link href="/" className={buttonStyles("secondary")}>
+              <PlusIcon className="size-3.5" />
               New research
             </Link>
           </header>

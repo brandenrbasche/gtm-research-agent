@@ -1,11 +1,12 @@
 // A small colored dot that shows a state at a glance. The meaning of each
 // color is fixed here so it's the same everywhere in the app.
 
-export type Tone = "good" | "warn" | "bad" | "idle";
+export type Tone = "live" | "good" | "warn" | "bad" | "idle";
 
 const tones: Record<Tone, string> = {
+  live: "animate-pulse bg-accent", // working right now
   good: "bg-good", // finished successfully
-  warn: "bg-warn", // waiting on a person
+  warn: "animate-pulse bg-warn", // waiting on a person
   bad: "bg-bad", // failed
   idle: "bg-ink-faint", // over, with nothing to show
 };

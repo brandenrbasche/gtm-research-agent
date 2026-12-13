@@ -8,8 +8,9 @@
 // A side effect we want: a retried step reports "started" a second time,
 // so retries are visible on the run page.
 
-import { getWritable } from "workflow";
+import { getStepMetadata, getWorkflowMetadata, getWritable } from "workflow";
 import type { StepEvent } from "@/lib/progress-events";
+import { recordFinishedStep } from "@/lib/research-runs";
 
 export async function reportProgress(event: Omit<StepEvent, "type">) {
   const writer = getWritable<StepEvent>().getWriter();
@@ -18,6 +19,30 @@ export async function reportProgress(event: Omit<StepEvent, "type">) {
   } finally {
     // Always release the lock, or the function running the step cannot finish.
     writer.releaseLock();
+  }
+
+  if (event.status === "finished") {
+    await saveFinishedStep(event);
+  }
+}
+
+// Keeps a copy of each finished step in Postgres (run_steps), so a finished
+// run's page can still show its activity after Workflow's copy expires.
+// Written after the stream event, so the page never waits on the database.
+//
+// Decision: a failed save is logged, not thrown. Rejected: failing the step,
+// which would retry real work (a model call, a Retool build) over bookkeeping.
+async function saveFinishedStep(event: Omit<StepEvent, "type">) {
+  try {
+    await recordFinishedStep({
+      runId: getWorkflowMetadata().workflowRunId,
+      step: event.step,
+      ms: event.ms ?? 0,
+      attempt: getStepMetadata().attempt,
+      modelCall: event.modelCall ?? null,
+    });
+  } catch (error) {
+    console.error(`Saving the "${event.step}" step to Postgres failed:`, error);
   }
 }
 
