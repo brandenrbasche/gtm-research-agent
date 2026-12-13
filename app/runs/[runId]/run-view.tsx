@@ -10,7 +10,13 @@
 
 import { useEffect, useState } from "react";
 import { readJsonLines } from "@/lib/read-json-lines";
-import type { ModelCallInfo, Source, StepEvent, StreamLine } from "@/lib/progress-events";
+import type {
+  ModelCallInfo,
+  ProvisionedApp,
+  Source,
+  StepEvent,
+  StreamLine,
+} from "@/lib/progress-events";
 import type { Pyramid } from "@/lib/pyramid";
 import type { UseCase } from "@/lib/use-cases";
 import { PyramidView } from "./pyramid-view";
@@ -62,6 +68,10 @@ export function RunView({ runId }: { runId: string }) {
   }, [runId]);
 
   const steps = summarizeSteps(events);
+  // The pick arrives on provisionApp's "started" event; look across all events
+  // so it isn't lost when that step's "finished" event replaces the row.
+  const pickedIndex =
+    events.find((event) => event.pickedUseCaseIndex !== undefined)?.pickedUseCaseIndex ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -85,7 +95,15 @@ export function RunView({ runId }: { runId: string }) {
             {step.modelCall && <ModelCallLine call={step.modelCall} />}
             {step.sources && <SourceList sources={step.sources} />}
             {step.pyramid && <PyramidView pyramid={step.pyramid} />}
-            {step.useCases && <UseCaseList useCases={step.useCases} />}
+            {step.useCases && (
+              <UseCaseList
+                runId={runId}
+                useCases={step.useCases}
+                pickedIndex={pickedIndex}
+                runEnded={runStatus !== null}
+              />
+            )}
+            {step.app && <AppLink app={step.app} />}
           </li>
         ))}
       </ul>
@@ -104,6 +122,20 @@ function ModelCallLine({ call }: { call: ModelCallInfo }) {
       {call.model} via {call.provider} · ${call.cost.toFixed(4)}
       {call.failedModels.length > 0 && (
         <span className="text-amber-700"> · fell back from {call.failedModels.join(", ")}</span>
+      )}
+    </p>
+  );
+}
+
+// The link to the demo app built for the picked use case.
+function AppLink({ app }: { app: ProvisionedApp }) {
+  return (
+    <p className="mt-2 text-sm">
+      <a href={app.url} target="_blank" rel="noreferrer" className="font-medium underline">
+        Open demo app
+      </a>
+      {app.mode === "mock" && (
+        <span className="ml-2 text-xs text-zinc-500">(mock link; real provisioning comes later)</span>
       )}
     </p>
   );
@@ -136,6 +168,7 @@ type StepRow = {
   sources?: Source[];
   pyramid?: Pyramid;
   useCases?: UseCase[];
+  app?: ProvisionedApp;
   modelCall?: ModelCallInfo;
 };
 
@@ -152,6 +185,7 @@ function summarizeSteps(events: StepEvent[]) {
     row.sources = event.sources;
     row.pyramid = event.pyramid;
     row.useCases = event.useCases;
+    row.app = event.app;
     row.modelCall = event.modelCall;
     rows.set(event.step, row);
   }

@@ -17,12 +17,20 @@ export type StepEvent = {
   sources?: Source[]; // from searchWeb
   pyramid?: Pyramid; // from buildPyramid
   useCases?: UseCase[]; // from proposeUseCases
+  pickedUseCaseIndex?: number; // from provisionApp's start: which use case the rep chose
+  app?: ProvisionedApp; // from provisionApp
   modelCall?: ModelCallInfo; // on any step that called a model
 };
 
 export type Source = {
   title: string;
   url: string;
+};
+
+// The demo app built for the picked use case.
+export type ProvisionedApp = {
+  url: string;
+  mode: "mock" | "retool"; // "mock" until real provisioning is built, and as its fallback
 };
 
 // What AI Gateway told us about one model call.
