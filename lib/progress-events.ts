@@ -2,6 +2,7 @@
 // Types only: this file is imported by both the server and the browser.
 
 import type { Pyramid } from "./pyramid";
+import type { UseCase } from "./use-cases";
 
 // Written by a step into the run's durable stream.
 // One write = one chunk = one position, which is what `startIndex` counts
@@ -15,6 +16,7 @@ export type StepEvent = {
   // show adds its own named field here, so the page knows how to draw it.
   sources?: Source[]; // from searchWeb
   pyramid?: Pyramid; // from buildPyramid
+  useCases?: UseCase[]; // from proposeUseCases
   modelCall?: ModelCallInfo; // on any step that called a model
 };
 
