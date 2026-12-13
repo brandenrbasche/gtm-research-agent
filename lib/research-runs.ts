@@ -11,6 +11,65 @@ import type { ProvisionedApp, Source } from "./progress-events";
 import type { Pyramid } from "./pyramid";
 import type { UseCase } from "./use-cases";
 
+// Matches the CHECK on research_runs.status in db/schema.sql.
+export type RunStatus = "waiting-for-pick" | "built" | "expired";
+
+export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
+  "waiting-for-pick": "Waiting for a pick",
+  built: "App built",
+  expired: "Expired",
+};
+
+export type SavedRun = {
+  runId: string;
+  companyName: string;
+  status: RunStatus;
+  sources: Source[];
+  pyramid: Pyramid;
+  useCases: UseCase[];
+  pickedIndex: number | null;
+  app: ProvisionedApp | null;
+  createdAt: Date;
+};
+
+export type RecentRun = Pick<SavedRun, "runId" | "companyName" | "status" | "createdAt">;
+
+// One saved run, or null if this run was never saved (still in progress,
+// failed before the use cases, or started before saving existed).
+// The driver turns jsonb columns back into objects and timestamps into Dates.
+export async function getResearchRun(runId: string): Promise<SavedRun | null> {
+  const rows = await db()`
+    SELECT
+      run_id       AS "runId",
+      company_name AS "companyName",
+      status,
+      sources,
+      pyramid,
+      use_cases    AS "useCases",
+      picked_index AS "pickedIndex",
+      app,
+      created_at   AS "createdAt"
+    FROM research_runs
+    WHERE run_id = ${runId}
+  `;
+  return (rows[0] as SavedRun | undefined) ?? null;
+}
+
+// The newest runs, for the home page list.
+export async function listRecentRuns(limit = 10): Promise<RecentRun[]> {
+  const rows = await db()`
+    SELECT
+      run_id       AS "runId",
+      company_name AS "companyName",
+      status,
+      created_at   AS "createdAt"
+    FROM research_runs
+    ORDER BY created_at DESC
+    LIMIT ${limit}
+  `;
+  return rows as RecentRun[];
+}
+
 // Called once the four use cases exist, while the run waits for a pick.
 // An upsert, so if Workflow retries the step after a write that did succeed,
 // it overwrites the same row instead of failing on a duplicate run ID.
@@ -47,7 +106,7 @@ export async function updateRunEnd(
   pickedIndex: number | null,
   app: ProvisionedApp | null,
 ) {
-  const status = app ? "built" : "expired";
+  const status: RunStatus = app ? "built" : "expired";
   await db()`
     UPDATE research_runs SET
       status = ${status},

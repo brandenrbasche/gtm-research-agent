@@ -8,6 +8,7 @@
 // shown twice. A page refresh or redirect simply starts again from 0 and
 // replays the whole run from the durable stream.
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { readJsonLines } from "@/lib/read-json-lines";
 import type {
@@ -20,6 +21,7 @@ import type {
 import type { Pyramid } from "@/lib/pyramid";
 import type { UseCase } from "@/lib/use-cases";
 import { PyramidView } from "./pyramid-view";
+import { AppLink, SourceList } from "./run-parts";
 import { UseCaseList } from "./use-case-list";
 
 const RECONNECT_DELAY_MS = 1000;
@@ -27,6 +29,7 @@ const RECONNECT_DELAY_MS = 1000;
 export function RunView({ runId }: { runId: string }) {
   const [events, setEvents] = useState<StepEvent[]>([]);
   const [runStatus, setRunStatus] = useState<string | null>(null);
+  const [missing, setMissing] = useState<"not-found" | "expired" | null>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -40,6 +43,13 @@ export function RunView({ runId }: { runId: string }) {
             `/api/runs/${runId}/stream?startIndex=${received.length}`,
             { signal: abort.signal },
           );
+          // 404: no such run. 410: the run's data has expired (and it wasn't saved).
+          // Retrying can't change either answer, so stop and say so.
+          if (response.status === 404 || response.status === 410) {
+            ended = true;
+            setMissing(response.status === 404 ? "not-found" : "expired");
+            return;
+          }
           if (!response.ok || !response.body) {
             throw new Error(`stream request failed: ${response.status}`);
           }
@@ -72,6 +82,19 @@ export function RunView({ runId }: { runId: string }) {
   // so it isn't lost when that step's "finished" event replaces the row.
   const pickedIndex =
     events.find((event) => event.pickedUseCaseIndex !== undefined)?.pickedUseCaseIndex ?? null;
+
+  if (missing) {
+    return (
+      <p className="text-sm text-zinc-600">
+        {missing === "not-found"
+          ? "Run not found. Check the link, or start a new run."
+          : "This run is no longer available. Its live data has expired and it was never saved."}{" "}
+        <Link href="/" className="underline">
+          Start a new run
+        </Link>
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -124,39 +147,6 @@ function ModelCallLine({ call }: { call: ModelCallInfo }) {
         <span className="text-amber-700"> · fell back from {call.failedModels.join(", ")}</span>
       )}
     </p>
-  );
-}
-
-// The link to the demo app built for the picked use case.
-function AppLink({ app }: { app: ProvisionedApp }) {
-  return (
-    <p className="mt-2 text-sm">
-      <a href={app.url} target="_blank" rel="noreferrer" className="font-medium underline">
-        Open demo app
-      </a>
-      {app.mode === "mock" && (
-        <span className="ml-2 text-xs text-zinc-500">(mock link; real provisioning comes later)</span>
-      )}
-    </p>
-  );
-}
-
-// The web sources searchWeb found, as links with the site name beside each.
-function SourceList({ sources }: { sources: Source[] }) {
-  if (sources.length === 0) {
-    return <p className="mt-2 text-sm text-zinc-500">No sources found.</p>;
-  }
-  return (
-    <ul className="mt-3 flex flex-col gap-1 text-sm">
-      {sources.map((source) => (
-        <li key={source.url}>
-          <a href={source.url} target="_blank" rel="noreferrer" className="underline">
-            {source.title}
-          </a>{" "}
-          <span className="text-zinc-500">{new URL(source.url).hostname}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
