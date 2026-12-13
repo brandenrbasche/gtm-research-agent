@@ -6,6 +6,7 @@
 // All real work lives in the "use step" functions in ./steps.
 
 import { closeProgressStream } from "./report-progress";
+import { buildPyramid } from "./steps/build-pyramid";
 import { loadAccount } from "./steps/load-account";
 import { searchWeb } from "./steps/search-web";
 
@@ -21,7 +22,9 @@ export async function researchAccount(companyName: string) {
       searchWeb(companyName),
     ]);
 
-    return { account, findings };
+    const pyramid = await buildPyramid(account, findings);
+
+    return { account, findings, pyramid };
   } finally {
     // Runs whether the steps succeeded or a step failed for good, so the run
     // page is always told the run is over instead of waiting forever.

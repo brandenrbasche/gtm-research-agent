@@ -1,6 +1,8 @@
 // The shape of every line the run page receives from the stream route.
 // Types only: this file is imported by both the server and the browser.
 
+import type { Pyramid } from "./pyramid";
+
 // Written by a step into the run's durable stream.
 // One write = one chunk = one position, which is what `startIndex` counts
 // when the browser reconnects.
@@ -12,11 +14,22 @@ export type StepEvent = {
   // What the step found, for the rep to see. Each step that has something to
   // show adds its own named field here, so the page knows how to draw it.
   sources?: Source[]; // from searchWeb
+  pyramid?: Pyramid; // from buildPyramid
+  modelCall?: ModelCallInfo; // on any step that called a model
 };
 
 export type Source = {
   title: string;
   url: string;
+};
+
+// What AI Gateway told us about one model call.
+export type ModelCallInfo = {
+  model: string; // the model that actually answered
+  provider: string; // the provider that served it, e.g. "anthropic" or "bedrock"
+  cost: number; // US dollars, as reported by AI Gateway
+  ms: number; // how long the model call took
+  failedModels: string[]; // models tried first that failed; empty if the primary answered
 };
 
 // Added by the stream route after the durable stream closes, so the browser
