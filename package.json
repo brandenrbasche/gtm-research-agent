@@ -7,10 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "node --env-file=.env.local db/migrate.mts"
+    "db:migrate": "node --env-file=.env.local db/migrate.mts",
+    "sandbox:smoke": "node --env-file=.env.local scripts/sandbox-smoke.mts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@vercel/sandbox": "^5.3.1",
     "ai": "^7.1.5",
     "next": "16.5.1",
     "react": "19.3.1",
