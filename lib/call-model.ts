@@ -8,22 +8,28 @@
 import { generateText, Output } from "ai";
 import type { z } from "zod";
 import type { ModelCallInfo } from "./progress-events";
-import { getModelChain } from "./models";
+// ".ts" so the eval script, which plain Node runs, can import this file too.
+import { getModelChain } from "./models.ts";
 
 // A model call that takes longer than this fails, and the Workflow step retries.
 const TIMEOUT_MS = 90_000;
 
 type CallModelInput<T> = {
-  task: string; // short label, e.g. "build-pyramid"; shows up in AI Gateway's usage reports
+  task: string; // short label, e.g. "build-pyramid"; sent to AI Gateway as a tag
   instructions: string; // the system prompt
   prompt: string;
   schema: z.ZodType<T>; // the shape the answer must have; the answer is checked against it
+  // Only the eval script sets this: use exactly this model, with no fallbacks,
+  // so each model in the chain can be tested on its own.
+  model?: string;
 };
 
 export async function callModel<T>(
   input: CallModelInput<T>,
 ): Promise<{ output: T; info: ModelCallInfo }> {
-  const { primary, fallbacks } = getModelChain();
+  const { primary, fallbacks } = input.model
+    ? { primary: input.model, fallbacks: [] }
+    : getModelChain();
   const startedAt = Date.now();
 
   const result = await generateText({
@@ -40,7 +46,9 @@ export async function callModel<T>(
     providerOptions: {
       gateway: {
         models: fallbacks, // tried in order if the primary fails
-        tags: [input.task], // groups cost by task in AI Gateway's reports
+        // Lets AI Gateway's reporting endpoint group cost by task. That endpoint
+        // needs a Pro or Enterprise plan; the dashboard itself doesn't show tags.
+        tags: [input.task],
       },
     },
   });

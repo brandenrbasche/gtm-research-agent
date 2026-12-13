@@ -6,7 +6,7 @@
 // The run page shows that as a second attempt.
 
 import { callModel } from "@/lib/call-model";
-import { pyramidSchema, type Pyramid } from "@/lib/pyramid";
+import { keepOnlyRealSources, pyramidSchema, type Pyramid } from "@/lib/pyramid";
 import type { Finding } from "@/lib/tavily";
 import { BUILD_PYRAMID_INSTRUCTIONS, buildPyramidPrompt } from "@/prompts/build-pyramid";
 import { reportProgress } from "../report-progress";
@@ -23,7 +23,7 @@ export async function buildPyramid(companyName: string, findings: Finding[]): Pr
     prompt: buildPyramidPrompt(companyName, findings),
     schema: pyramidSchema,
   });
-  const pyramid = keepOnlyRealSources(output, findings);
+  const pyramid = keepOnlyRealSources(output, findings.map((finding) => finding.url));
 
   await reportProgress({
     step: "buildPyramid",
@@ -33,19 +33,4 @@ export async function buildPyramid(companyName: string, findings: Finding[]): Pr
     pyramid,
   });
   return pyramid;
-}
-
-// A model can invent a plausible-looking URL. Drop any cited URL that wasn't
-// in the sources we gave it, so every link the rep sees is real.
-function keepOnlyRealSources(pyramid: Pyramid, findings: Finding[]): Pyramid {
-  const realUrls = new Set(findings.map((finding) => finding.url));
-  const clean = (items: Pyramid["objectives"]) =>
-    items.map((item) => ({ ...item, sourceUrls: item.sourceUrls.filter((url) => realUrls.has(url)) }));
-
-  return {
-    objectives: clean(pyramid.objectives),
-    strategies: clean(pyramid.strategies),
-    initiatives: clean(pyramid.initiatives),
-    capabilities: clean(pyramid.capabilities),
-  };
 }
