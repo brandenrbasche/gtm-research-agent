@@ -9,7 +9,7 @@ import type { UseCase } from "./use-cases";
 // when the browser reconnects.
 export type StepEvent = {
   type: "step";
-  step: string; // the step function's name, e.g. "loadAccount"
+  step: string; // the step function's name, e.g. "searchWeb"
   status: "started" | "finished";
   ms?: number; // how long the step took; only on "finished"
   // What the step found, for the rep to see. Each step that has something to

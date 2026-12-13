@@ -1,0 +1,20 @@
+// Creates the database table from db/schema.sql. Run with: npm run db:migrate
+//
+// Local and deployed environments share one Neon database (no preview
+// branches), so running this once locally sets up production too.
+//
+// Decision: a plain SQL file run by this short script.
+// Rejected: an ORM with migrations (e.g. Drizzle). For one table it adds a
+// tool to learn and explain, and the SQL is easier to read on its own.
+
+import { readFileSync } from "node:fs";
+import { neon } from "@neondatabase/serverless";
+
+const url = process.env.DATABASE_URL;
+if (!url) {
+  throw new Error("DATABASE_URL is not set. Run `vercel env pull` first.");
+}
+
+const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
+await neon(url).query(schema);
+console.log("research_runs table is ready");

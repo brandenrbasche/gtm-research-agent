@@ -1,4 +1,4 @@
-// Step 5 of the run: build the demo app for the use case the rep picked.
+// Step 4 of the run: build the demo app for the use case the rep picked.
 // PLACEHOLDER: returns a fake app link. The Retool CLI in Vercel Sandbox
 // replaces the body later, and this mock stays as the fallback path.
 

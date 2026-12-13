@@ -1,4 +1,4 @@
-// Step 4 of the run: one model call turns the pyramid into four internal-tool
+// Step 3 of the run: one model call turns the pyramid into four internal-tool
 // use cases, one per critical capability. Same model plumbing as the pyramid
 // step: fallbacks, a single retry layer, and model/cost reporting come from
 // callModel.
@@ -8,9 +8,8 @@ import type { Pyramid } from "@/lib/pyramid";
 import { useCaseListSchema, type UseCase } from "@/lib/use-cases";
 import { PROPOSE_USE_CASES_INSTRUCTIONS, proposeUseCasesPrompt } from "@/prompts/propose-use-cases";
 import { reportProgress } from "../report-progress";
-import type { Account } from "./load-account";
 
-export async function proposeUseCases(account: Account, pyramid: Pyramid): Promise<UseCase[]> {
+export async function proposeUseCases(companyName: string, pyramid: Pyramid): Promise<UseCase[]> {
   "use step";
 
   const startedAt = Date.now();
@@ -19,7 +18,7 @@ export async function proposeUseCases(account: Account, pyramid: Pyramid): Promi
   const { output, info } = await callModel({
     task: "propose-use-cases",
     instructions: PROPOSE_USE_CASES_INSTRUCTIONS,
-    prompt: proposeUseCasesPrompt(account, pyramid),
+    prompt: proposeUseCasesPrompt(companyName, pyramid),
     schema: useCaseListSchema,
   });
 

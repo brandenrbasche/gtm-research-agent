@@ -33,7 +33,7 @@ With this version, Vercel replaces the agent's runtime and model routing.
 
 ## Demo scope
 
-**Building:** canned accounts plus a typed company name, a run page with its own URL, a run view with steps, model, timing, and cost, and a mock provisioning path as a fallback.
+**Building:** research on any real company the rep types in (no canned accounts or CRM data), saved results in Postgres, a run page with its own URL, a run view with steps, model, timing, and cost, and a mock provisioning path as a fallback.
 
 **Leaving out:** internal call recordings, support tickets, product usage data, value-pillar scoring, slide decks, and auth.
 
