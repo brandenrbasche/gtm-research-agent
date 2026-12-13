@@ -10,7 +10,9 @@
 
 import { useEffect, useState } from "react";
 import { readJsonLines } from "@/lib/read-json-lines";
-import type { Source, StepEvent, StreamLine } from "@/lib/progress-events";
+import type { ModelCallInfo, Source, StepEvent, StreamLine } from "@/lib/progress-events";
+import type { Pyramid } from "@/lib/pyramid";
+import { PyramidView } from "./pyramid-view";
 
 const RECONNECT_DELAY_MS = 1000;
 
@@ -78,7 +80,9 @@ export function RunView({ runId }: { runId: string }) {
                 {step.attempts > 1 && ` · attempt ${step.attempts}`}
               </span>
             </div>
+            {step.modelCall && <ModelCallLine call={step.modelCall} />}
             {step.sources && <SourceList sources={step.sources} />}
+            {step.pyramid && <PyramidView pyramid={step.pyramid} />}
           </li>
         ))}
       </ul>
@@ -86,6 +90,19 @@ export function RunView({ runId }: { runId: string }) {
         <p className="text-sm text-zinc-500">Waiting for the first step…</p>
       )}
     </div>
+  );
+}
+
+// Which model answered, who served it and what it cost, as AI Gateway reported.
+// If the gateway fell back, it names the models that failed first.
+function ModelCallLine({ call }: { call: ModelCallInfo }) {
+  return (
+    <p className="mt-1 text-xs text-zinc-500">
+      {call.model} via {call.provider} · ${call.cost.toFixed(4)}
+      {call.failedModels.length > 0 && (
+        <span className="text-amber-700"> · fell back from {call.failedModels.join(", ")}</span>
+      )}
+    </p>
   );
 }
 
@@ -114,6 +131,8 @@ type StepRow = {
   ms?: number;
   attempts: number;
   sources?: Source[];
+  pyramid?: Pyramid;
+  modelCall?: ModelCallInfo;
 };
 
 // Turns the raw list of events into one row per step, in the order the steps
@@ -127,6 +146,8 @@ function summarizeSteps(events: StepEvent[]) {
     row.status = event.status;
     row.ms = event.ms;
     row.sources = event.sources;
+    row.pyramid = event.pyramid;
+    row.modelCall = event.modelCall;
     rows.set(event.step, row);
   }
 

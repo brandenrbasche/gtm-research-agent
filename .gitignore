@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.swc
+
+# private notes, kept off GitHub
+/docs/architecture-decisions.md
