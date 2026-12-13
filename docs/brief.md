@@ -40,7 +40,7 @@ With this version, Vercel replaces the agent's runtime and model routing.
 **The demo needs to show:**
 - A provider failure falls over to another model with no code change.
 - An interrupted run resumes from its last finished step.
-- A sign-in redirect returns to the same run.
+- A deploy or a closed tab mid-run doesn't lose the run.
 - The seller sees a first result in under 10 seconds.
 
 ## Ground rules
