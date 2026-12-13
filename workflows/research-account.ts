@@ -5,10 +5,13 @@
 // the run resumes, so it must not do I/O itself (no fetch, no database, no timers).
 // All real work lives in the "use step" functions in ./steps.
 
+import { createHook, getWorkflowMetadata, sleep } from "workflow";
+import { PICK_TIMEOUT, pickToken, type UseCasePick } from "./pick-hook";
 import { closeProgressStream } from "./report-progress";
 import { buildPyramid } from "./steps/build-pyramid";
 import { loadAccount } from "./steps/load-account";
 import { proposeUseCases } from "./steps/propose-use-cases";
+import { provisionApp } from "./steps/provision-app";
 import { searchWeb } from "./steps/search-web";
 
 export async function researchAccount(companyName: string) {
@@ -24,9 +27,29 @@ export async function researchAccount(companyName: string) {
     ]);
 
     const pyramid = await buildPyramid(account, findings);
+
+    // Created before the use-case step on purpose: a hook only starts accepting
+    // picks once the workflow pauses after creating it, so by the time the
+    // cards reach the page, it's ready.
+    const { workflowRunId } = getWorkflowMetadata();
+    const pickHook = createHook<UseCasePick>({ token: pickToken(workflowRunId) });
+
     const useCases = await proposeUseCases(account, pyramid);
 
-    return { account, findings, pyramid, useCases };
+    // The run pauses here, using no compute, until the rep picks or time runs out.
+    const pick = await Promise.race([
+      pickHook.then((payload) => payload),
+      sleep(PICK_TIMEOUT).then(() => "expired" as const),
+    ]);
+    // Close the hook so a second click or tab gets "already picked".
+    pickHook.dispose();
+
+    if (pick === "expired") {
+      return { account, findings, pyramid, useCases, app: null };
+    }
+
+    const app = await provisionApp(useCases[pick.useCaseIndex], pick.useCaseIndex);
+    return { account, findings, pyramid, useCases, app };
   } finally {
     // Runs whether the steps succeeded or a step failed for good, so the run
     // page is always told the run is over instead of waiting forever.
