@@ -1,4 +1,4 @@
-// Step 2 of the run: search the web for the account.
+// Step 1 of the run: search the web for the company.
 // Its sources are the first real result the rep sees on the run page.
 
 import { searchTavily, type Finding } from "@/lib/tavily";

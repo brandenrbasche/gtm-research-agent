@@ -3,7 +3,6 @@
 // All wording here is original to this project.
 
 import type { Pyramid } from "@/lib/pyramid";
-import type { Account } from "@/workflows/steps/load-account";
 
 export const PROPOSE_USE_CASES_INSTRUCTIONS = `You help a sales rep pick a demo for a first conversation with a company.
 
@@ -17,16 +16,14 @@ Each tool must be:
 
 Write plainly for a sales rep. No jargon, no hype.`;
 
-export function proposeUseCasesPrompt(account: Account, pyramid: Pyramid) {
+export function proposeUseCasesPrompt(companyName: string, pyramid: Pyramid) {
   // Decision: send the pyramid, not the raw web sources. The pyramid already
   // distills the research, so the prompt is smaller, which is faster and cheaper.
   // Rejected: sending the sources too, for a little more grounding at more cost.
   const list = (items: Pyramid["objectives"]) =>
     items.map((item, index) => `${index + 1}. ${item.title}: ${item.detail}`).join("\n");
 
-  return `Account
-Name: ${account.name}
-Industry: ${account.industry}
+  return `Company: ${companyName}
 
 Corporate objectives
 ${list(pyramid.objectives)}

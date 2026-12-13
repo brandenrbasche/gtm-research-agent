@@ -1,4 +1,4 @@
-// Step 3 of the run: one model call turns the account and its web sources into
+// Step 2 of the run: one model call turns the company's web sources into
 // a Value Pyramid. This is the first call through AI Gateway.
 //
 // Retries: if the call fails (provider error, timeout, or an answer that
@@ -10,9 +10,8 @@ import { pyramidSchema, type Pyramid } from "@/lib/pyramid";
 import type { Finding } from "@/lib/tavily";
 import { BUILD_PYRAMID_INSTRUCTIONS, buildPyramidPrompt } from "@/prompts/build-pyramid";
 import { reportProgress } from "../report-progress";
-import type { Account } from "./load-account";
 
-export async function buildPyramid(account: Account, findings: Finding[]): Promise<Pyramid> {
+export async function buildPyramid(companyName: string, findings: Finding[]): Promise<Pyramid> {
   "use step";
 
   const startedAt = Date.now();
@@ -21,7 +20,7 @@ export async function buildPyramid(account: Account, findings: Finding[]): Promi
   const { output, info } = await callModel({
     task: "build-pyramid",
     instructions: BUILD_PYRAMID_INSTRUCTIONS,
-    prompt: buildPyramidPrompt(account, findings),
+    prompt: buildPyramidPrompt(companyName, findings),
     schema: pyramidSchema,
   });
   const pyramid = keepOnlyRealSources(output, findings);

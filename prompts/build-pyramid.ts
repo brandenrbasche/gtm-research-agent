@@ -2,7 +2,6 @@
 // can be reviewed and changed without touching the step's code.
 // All wording here is original to this project.
 
-import type { Account } from "@/workflows/steps/load-account";
 import type { Finding } from "@/lib/tavily";
 
 export const BUILD_PYRAMID_INSTRUCTIONS = `You are a research analyst helping a sales rep understand a company before a first conversation.
@@ -15,18 +14,16 @@ You fill in a Value Pyramid, four layers that read from the boardroom down:
 
 Rules:
 - Base every item on the sources provided. Cite the URLs that support it.
-- Some sources may be about a different company with a similar name. Ignore any source that does not match the account.
+- Some sources may be about a different company with a similar name. Ignore any source that does not match the company.
 - If the sources are thin, make careful inferences from the company's industry and say so in the detail. Leave sourceUrls empty for inferences.
 - Write plainly for a sales rep. No jargon, no hype.`;
 
-export function buildPyramidPrompt(account: Account, findings: Finding[]) {
+export function buildPyramidPrompt(companyName: string, findings: Finding[]) {
   const sources = findings
     .map((finding, index) => `[${index + 1}] ${finding.title}\nURL: ${finding.url}\n${finding.content}`)
     .join("\n\n");
 
-  return `Account
-Name: ${account.name}
-Industry: ${account.industry}
+  return `Company: ${companyName}
 
 Sources from a web search
 ${sources || "No sources were found."}`;
