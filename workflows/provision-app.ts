@@ -1,14 +1,17 @@
-// Step 4 of the run, in order: start a sandbox, create the Retool app,
-// publish it. Falls back to a mock link if any part fails for good.
+// Step 4 of the run, in order: start a sandbox, create the Retool app, have
+// the coding agent build the use case into it, publish it. Falls back to a
+// mock link if any part fails for good.
 //
 // This runs in the workflow, not as a step: it only orders the steps, so it
 // follows the workflow rules (no I/O of its own). The steps it calls are in
 // ./steps/build-retool-app.ts and ./steps/mock-app-fallback.ts.
 
 import type { Sandbox } from "@vercel/sandbox";
+import { sleep } from "workflow";
 import type { ProvisionedApp } from "@/lib/progress-events";
 import type { UseCase } from "@/lib/use-cases";
-import { createApp, publishApp, startSandbox } from "./steps/build-retool-app";
+import { buildRetoolAppPrompt } from "@/prompts/build-retool-app";
+import { checkAgent, createApp, publishApp, startAgent, startSandbox } from "./steps/build-retool-app";
 import { mockAppFallback } from "./steps/mock-app-fallback";
 
 export async function provisionApp(input: {
@@ -24,6 +27,19 @@ export async function provisionApp(input: {
   try {
     sandbox = await startSandbox(input.useCaseIndex);
     await createApp(sandbox, name);
+
+    // Decision: start the agent, then check on it every 15 seconds, sleeping
+    // in between. A sleeping workflow uses no compute, and no function stays
+    // open for the minutes a build takes.
+    // Rejected: one step that waits for the agent to finish, which could run
+    // past the function time limit and would restart the build if a deploy
+    // landed mid-way. Sandbox kills the agent at 20 minutes, and the check
+    // has its own deadline as a backstop, so this loop always ends.
+    const agent = await startAgent(sandbox, buildRetoolAppPrompt(input.companyName, input.useCase));
+    while (!(await checkAgent(sandbox, agent.cmdId, agent.startedAt))) {
+      await sleep("15s");
+    }
+
     return await publishApp(sandbox, identifier);
   } catch (error) {
     // Decision: a failed build falls back to a mock link with the reason.

@@ -10,8 +10,11 @@ import type { UseCase } from "./use-cases";
 export type StepEvent = {
   type: "step";
   step: string; // the step function's name, e.g. "searchWeb"
-  status: "started" | "finished";
+  // "progress" is a heartbeat from a long step (the coding agent): the step is
+  // still running, and `note` says how it's going. It is not a new attempt.
+  status: "started" | "progress" | "finished";
   ms?: number; // how long the step took; only on "finished"
+  note?: string; // on "progress", e.g. "still building · 2m 15s"
   // What the step found, for the rep to see. Each step that has something to
   // show adds its own named field here, so the page knows how to draw it.
   sources?: Source[]; // from searchWeb
