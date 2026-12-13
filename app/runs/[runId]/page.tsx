@@ -1,5 +1,5 @@
 // /runs/:runId — the run page. The run ID in the URL is the only state,
-// so a refresh, a shared link or a sign-in redirect lands on the same run.
+// so a refresh or a shared link lands on the same run.
 //
 // Cache Components is on, so the run ID is only known at request time.
 // Next.js requires reading it inside <Suspense>; everything outside it is

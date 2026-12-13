@@ -32,11 +32,11 @@ const AGENT_MODEL = "anthropic/claude-sonnet-5.5";
 const AGENT_TIMEOUT_MS = 20 * 60 * 1000; // Sandbox kills the agent after this
 const AGENT_MAX_TURNS = "50"; // caps how much one build can spend
 
-// Creates a sandbox with the Retool CLI ready to use.
+// Creates a sandbox with the build tools (Retool CLI, Claude Code) ready to use.
 //
 // Decision: start from the template snapshot (SANDBOX_SNAPSHOT_ID, made by
-// scripts/build-sandbox-snapshot.mts), which already has the CLI installed.
-// If it's missing or can't be used, install the CLI instead: a few seconds
+// scripts/build-sandbox-snapshot.mts), which already has the tools installed.
+// If it's missing or can't be used, install the tools instead: a few seconds
 // slower, but a build never fails because of the template.
 //
 // persistent: false, so the sandbox is thrown away when stopped. Rejected:
@@ -106,17 +106,16 @@ export async function loginToRetool(sandbox: Sandbox) {
 }
 
 // Creates the app in Retool from the starter template, then installs its
-// packages and checks it builds. Returns the app's Retool ID.
+// packages and checks it builds.
 //
 // The name comes from a company the rep typed and a model-written title, so
 // it's passed as a separate argument, never through a shell.
 export async function createRetoolApp(sandbox: Sandbox, name: string) {
-  const init = await runInSandbox(sandbox, "create the app", RETOOL, [
+  await runInSandbox(sandbox, "create the app", RETOOL, [
     "apps", "init", "--dir", APP_DIR, "--name", name, "--json",
   ]);
   await runInSandbox(sandbox, "install the app's packages", "pnpm", ["install"], { cwd: APP_DIR });
   await runInSandbox(sandbox, "check the app", RETOOL, ["check", "--json"], { cwd: APP_DIR });
-  return readJson<{ appUuid: string }>(init, "create the app").appUuid;
 }
 
 // Starts the coding agent on the app, in the background, and returns its

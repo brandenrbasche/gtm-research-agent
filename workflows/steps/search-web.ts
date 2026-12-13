@@ -4,8 +4,6 @@
 import { searchTavily, type Finding } from "@/lib/tavily";
 import { reportProgress } from "../report-progress";
 
-export type { Finding };
-
 const RESULTS_PER_SEARCH = 5;
 
 export async function searchWeb(companyName: string): Promise<Finding[]> {

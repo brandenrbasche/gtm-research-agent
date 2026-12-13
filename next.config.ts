@@ -2,12 +2,13 @@ import type { NextConfig } from "next";
 import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
+  // Cache Components: each page is a static shell served straight away, with
+  // the dynamic parts (inside <Suspense>) streamed in at request time.
   cacheComponents: true,
+  // Goes with Cache Components: a <Link> preloads the target page's static
+  // shell rather than the whole page.
   partialPrefetching: true,
+  // How Tailwind CSS is loaded (set up by create-next-app).
   turbopack: {
     rules: {
       "*.css": {

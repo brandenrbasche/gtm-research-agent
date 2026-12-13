@@ -18,7 +18,7 @@ With this version, Vercel replaces the agent's runtime and model routing.
 
 - **Workflows:** runs the agent as durable background steps, pauses for the seller's pick, and resumes after a crash, deploy, or redirect.
 - **AI Gateway:** every model call, with fallback order as configuration and model and cost per request.
-- **AI SDK:** structured outputs, tool calls, and streaming.
+- **AI SDK:** structured outputs, checked against a schema, on every model call.
 - **Sandbox:** an isolated microVM where a coding agent writes and publishes the demo app with the Retool CLI.
 - **Fluid Compute and Next.js:** the runtime and a thin UI.
 
