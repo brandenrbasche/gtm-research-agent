@@ -2,7 +2,7 @@
 //
 // Sends the run's progress events as JSON, one per line, starting at event N.
 // The browser passes the number of events it already has, so after a dropped
-// connection, refresh or redirect it picks up exactly where it left off.
+// connection or refresh it picks up exactly where it left off.
 //
 // Decision: one JSON object per line over a plain fetch.
 // Rejected: the AI SDK chat stream (useChat), built for conversations, not a

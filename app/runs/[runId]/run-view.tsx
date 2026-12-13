@@ -5,7 +5,7 @@
 // Reconnecting: we count the step events received. If the connection ends
 // before the "run-ended" line arrives (network drop, function time limit,
 // a deploy), we ask again starting from that count, so nothing is missed or
-// shown twice. A page refresh or redirect simply starts again from 0 and
+// shown twice. A page refresh simply starts again from 0 and
 // replays the whole run from the durable stream.
 
 import Link from "next/link";

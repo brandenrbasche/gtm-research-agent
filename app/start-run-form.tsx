@@ -1,7 +1,7 @@
 "use client";
 
 // The company name box on the home page. Starts a run, then sends the rep
-// to that run's page. Canned accounts are added with the Postgres step.
+// to that run's page.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
