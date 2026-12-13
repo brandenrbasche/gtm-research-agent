@@ -18,6 +18,7 @@ const STATUS_TONES: Record<RunStatus, Tone> = {
   "waiting-for-pick": "warn",
   built: "good",
   expired: "idle",
+  cancelled: "idle",
 };
 
 export async function RecentRuns() {

@@ -18,9 +18,10 @@ export async function searchWeb(companyName: string): Promise<Finding[]> {
     step: "searchWeb",
     status: "finished",
     ms: Date.now() - startedAt,
-    // Only titles and links go to the page; the full passages stay in the run
-    // for the pyramid step, which keeps each stream event small.
-    sources: findings.map(({ title, url }) => ({ title, url })),
+    // Only titles, links and scores go to the page; the full passages stay in
+    // the run for the pyramid step, which keeps each stream event small.
+    // The scores let the page warn when the search came back weak.
+    sources: findings.map(({ title, url, score }) => ({ title, url, score })),
   });
   return findings;
 }

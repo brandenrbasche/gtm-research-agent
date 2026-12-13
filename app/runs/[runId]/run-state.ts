@@ -44,7 +44,7 @@ export type ActivityRow = {
 };
 
 // How the run ended; null while it's still going.
-export type Outcome = "built" | "placeholder" | "expired" | "failed" | null;
+export type Outcome = "built" | "placeholder" | "expired" | "cancelled" | "failed" | null;
 
 export type RunState = {
   companyName: string | null;
@@ -107,7 +107,8 @@ export function stateFromEvents(events: StepEvent[], endStatus: string | null): 
 
   let outcome: Outcome = null;
   if (ended) {
-    if (results.app) outcome = results.app.mode === "mock" ? "placeholder" : "built";
+    if (endStatus === "cancelled") outcome = "cancelled";
+    else if (results.app) outcome = results.app.mode === "mock" ? "placeholder" : "built";
     else if (endStatus === "completed" && results.useCases && results.pickedIndex === null) outcome = "expired";
     else outcome = "failed";
   }
@@ -133,7 +134,12 @@ export function stateFromSaved(run: SavedRun): RunState {
     attempt: step.attempt,
     modelCall: step.modelCall ?? undefined,
   }));
-  const outcome: Outcome = run.status === "expired" ? "expired" : run.app?.mode === "mock" ? "placeholder" : "built";
+  const outcome: Outcome =
+    run.status === "expired" || run.status === "cancelled"
+      ? run.status
+      : run.app?.mode === "mock"
+        ? "placeholder"
+        : "built";
 
   return { ...results, activity, stage: stageOf(results), outcome };
 }
@@ -154,6 +160,8 @@ export function runStatus(state: RunState): { label: string; tone: Tone } {
       return { label: "Build failed", tone: "bad" };
     case "expired":
       return { label: "Expired before a pick", tone: "idle" };
+    case "cancelled":
+      return { label: "Cancelled", tone: "idle" };
     case "failed":
       return { label: "Failed", tone: "bad" };
   }
@@ -178,6 +186,8 @@ export function stageStates(state: RunState): StageState[] {
   return STAGES.map((stage, index) => {
     if (state.app?.mode === "retool") return "done";
     if (state.outcome === "placeholder") return index < 2 ? "done" : index === 2 ? "problem" : "upcoming";
+    // Cancelled on purpose, so no red marker: the stage it stopped at stays unfilled.
+    if (state.outcome === "cancelled") return index < current ? "done" : "upcoming";
     if (index < current) return "done";
     if (index > current) return "upcoming";
     if (state.outcome) return "problem"; // the run stopped at this stage

@@ -7,11 +7,13 @@ import { CheckIcon, XIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { StatusDot } from "@/components/ui/status-dot";
+import { averageSearchScore, WEAK_SEARCH_SCORE } from "@/lib/search-quality";
 import { formatCost, formatMs, STEP_LABELS, type ActivityRow, type RunState } from "./run-state";
 
 export function ActivityPanel({ runId, state, live }: { runId: string; state: RunState; live: boolean }) {
   const totalCost = state.activity.reduce((sum, row) => sum + (row.modelCall?.cost ?? 0), 0);
   const waitingForPick = state.outcome === null && state.stage === "choose";
+  const searchScore = state.sources ? averageSearchScore(state.sources) : null;
 
   return (
     <aside className="flex flex-col border-t border-line bg-surface lg:sticky lg:top-0 lg:h-dvh lg:w-80 lg:shrink-0 lg:self-start lg:border-t-0 lg:border-l">
@@ -19,7 +21,7 @@ export function ActivityPanel({ runId, state, live }: { runId: string; state: Ru
 
       <ol className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
         {state.activity.map((row) => (
-          <Step key={row.step} row={row} />
+          <Step key={row.step} row={row} searchScore={row.step === "searchWeb" ? searchScore : null} />
         ))}
         {waitingForPick && (
           <li className="flex animate-enter gap-3 px-2 py-2">
@@ -59,7 +61,8 @@ export function ActivityPanel({ runId, state, live }: { runId: string; state: Ru
   );
 }
 
-function Step({ row }: { row: ActivityRow }) {
+// searchScore: the web search's average match score, shown on its row.
+function Step({ row, searchScore }: { row: ActivityRow; searchScore: number | null }) {
   const call = row.modelCall;
 
   return (
@@ -79,6 +82,11 @@ function Step({ row }: { row: ActivityRow }) {
           </span>
         </div>
         {row.status === "running" && row.note && <span className="text-caption text-ink-faint">{row.note}</span>}
+        {searchScore !== null && (
+          <span className={`text-caption ${searchScore < WEAK_SEARCH_SCORE ? "text-warn" : "text-ink-faint"}`}>
+            Match score {searchScore.toFixed(2)}
+          </span>
+        )}
         {call && (
           <>
             <span className="truncate text-caption text-ink-faint" title={call.model}>

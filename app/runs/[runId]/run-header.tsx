@@ -1,28 +1,32 @@
 // The top of the run page: the company, the run's status, and the four
-// stages with where the run is now.
+// stages with where the run is now. `action` goes on the right of the title
+// (the Cancel button while a run can still be cancelled).
 
 import { CheckIcon, XIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusDot } from "@/components/ui/status-dot";
 import { runStatus, STAGES, stageStates, type RunState, type StageState } from "./run-state";
 
-export function RunHeader({ state }: { state: RunState }) {
+export function RunHeader({ state, action }: { state: RunState; action?: React.ReactNode }) {
   const status = runStatus(state);
   const states = stageStates(state);
 
   return (
     <header className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        {state.companyName ? (
-          <h1 className="animate-enter text-display font-semibold">{state.companyName}</h1>
-        ) : (
-          <Skeleton className="h-8 w-48" />
-        )}
-        {/* Keyed by the label, so each new status animates in. */}
-        <p key={status.label} className="flex animate-enter items-center gap-2 text-ink-soft">
-          <StatusDot tone={status.tone} />
-          {status.label}
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          {state.companyName ? (
+            <h1 className="animate-enter text-display font-semibold">{state.companyName}</h1>
+          ) : (
+            <Skeleton className="h-8 w-48" />
+          )}
+          {/* Keyed by the label, so each new status animates in. */}
+          <p key={status.label} className="flex animate-enter items-center gap-2 text-ink-soft">
+            <StatusDot tone={status.tone} />
+            {status.label}
+          </p>
+        </div>
+        {action}
       </div>
 
       <ol className="flex items-center gap-3" aria-label="Stages">

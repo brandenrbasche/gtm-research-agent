@@ -13,7 +13,7 @@
 CREATE TABLE IF NOT EXISTS research_runs (
   run_id        text PRIMARY KEY,          -- the Workflow run ID, also in the page URL
   company_name  text NOT NULL,             -- what the rep typed
-  status        text NOT NULL CHECK (status IN ('waiting-for-pick', 'built', 'expired')),
+  status        text NOT NULL,             -- allowed values: the constraint below
   sources       jsonb NOT NULL,            -- web sources found: [{ title, url }]
   pyramid       jsonb NOT NULL,            -- the Value Pyramid
   use_cases     jsonb NOT NULL,            -- the four proposed use cases
@@ -22,6 +22,14 @@ CREATE TABLE IF NOT EXISTS research_runs (
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
 );
+
+-- The statuses a run can have. Dropped and added again, so running this file
+-- updates the list on a database that already has the table.
+-- Decision: a CHECK on a text column. Rejected: a Postgres enum type, which
+-- needs its own ALTER TYPE statements to change.
+ALTER TABLE research_runs DROP CONSTRAINT IF EXISTS research_runs_status_check;
+ALTER TABLE research_runs ADD CONSTRAINT research_runs_status_check
+  CHECK (status IN ('waiting-for-pick', 'built', 'expired', 'cancelled'));
 
 -- One row per finished step of a run: how long it took and, for model steps,
 -- which model answered and what it cost. Each step writes its row as it

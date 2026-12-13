@@ -29,6 +29,7 @@ export type StepEvent = {
 export type Source = {
   title: string;
   url: string;
+  score?: number; // Tavily's 0-1 match score; missing on runs saved before it was kept
 };
 
 // The demo app built for the picked use case.
