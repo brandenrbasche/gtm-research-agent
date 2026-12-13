@@ -2,6 +2,7 @@
 // The .describe() text is sent to the model as guidance for each field.
 
 import { z } from "zod";
+import type { Pyramid } from "./pyramid";
 
 const useCaseSchema = z.object({
   title: z.string().describe("A short name for the internal tool, 2 to 6 words"),
@@ -33,3 +34,16 @@ export const useCaseListSchema = z.object({
 // What the model returns for one use case, plus the capability title, which
 // the step adds by position so the model can't mismatch it.
 export type UseCase = z.infer<typeof useCaseSchema> & { capability: string };
+
+// Use case 1 serves capability 1, and so on. We attach the capability here,
+// by position, rather than asking the model to name it.
+// Used by the proposeUseCases step and by the eval script.
+export function attachCapabilities(
+  useCases: z.infer<typeof useCaseSchema>[],
+  pyramid: Pyramid,
+): UseCase[] {
+  return useCases.map((useCase, index) => ({
+    ...useCase,
+    capability: pyramid.capabilities[index].title,
+  }));
+}

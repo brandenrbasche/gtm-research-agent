@@ -5,7 +5,7 @@
 
 import { callModel } from "@/lib/call-model";
 import type { Pyramid } from "@/lib/pyramid";
-import { useCaseListSchema, type UseCase } from "@/lib/use-cases";
+import { attachCapabilities, useCaseListSchema, type UseCase } from "@/lib/use-cases";
 import { PROPOSE_USE_CASES_INSTRUCTIONS, proposeUseCasesPrompt } from "@/prompts/propose-use-cases";
 import { reportProgress } from "../report-progress";
 
@@ -22,12 +22,7 @@ export async function proposeUseCases(companyName: string, pyramid: Pyramid): Pr
     schema: useCaseListSchema,
   });
 
-  // Use case 1 serves capability 1, and so on. We attach the capability here,
-  // by position, rather than asking the model to name it.
-  const useCases = output.useCases.map((useCase, index) => ({
-    ...useCase,
-    capability: pyramid.capabilities[index].title,
-  }));
+  const useCases = attachCapabilities(output.useCases, pyramid);
 
   await reportProgress({
     step: "proposeUseCases",

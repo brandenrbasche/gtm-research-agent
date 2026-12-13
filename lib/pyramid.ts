@@ -37,3 +37,19 @@ export const pyramidSchema = z.object({
 
 export type Pyramid = z.infer<typeof pyramidSchema>;
 export type PyramidItem = z.infer<typeof pyramidItem>;
+
+// A model can invent a plausible-looking URL. Drop any cited URL that wasn't
+// in the sources we gave it, so every link the rep sees is real.
+// Used by the buildPyramid step and by the eval script.
+export function keepOnlyRealSources(pyramid: Pyramid, realUrls: string[]): Pyramid {
+  const real = new Set(realUrls);
+  const clean = (items: PyramidItem[]) =>
+    items.map((item) => ({ ...item, sourceUrls: item.sourceUrls.filter((url) => real.has(url)) }));
+
+  return {
+    objectives: clean(pyramid.objectives),
+    strategies: clean(pyramid.strategies),
+    initiatives: clean(pyramid.initiatives),
+    capabilities: clean(pyramid.capabilities),
+  };
+}
