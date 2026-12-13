@@ -1,0 +1,106 @@
+"use client";
+
+// Follows one run's progress stream and shows each step's status.
+//
+// Reconnecting: we count the step events received. If the connection ends
+// before the "run-ended" line arrives (network drop, function time limit,
+// a deploy), we ask again starting from that count, so nothing is missed or
+// shown twice. A page refresh or redirect simply starts again from 0 and
+// replays the whole run from the durable stream.
+
+import { useEffect, useState } from "react";
+import { readJsonLines } from "@/lib/read-json-lines";
+import type { StepEvent, StreamLine } from "@/lib/progress-events";
+
+const RECONNECT_DELAY_MS = 1000;
+
+export function RunView({ runId }: { runId: string }) {
+  const [events, setEvents] = useState<StepEvent[]>([]);
+  const [runStatus, setRunStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    const received: StepEvent[] = [];
+    let ended = false;
+
+    async function follow() {
+      while (!ended && !abort.signal.aborted) {
+        try {
+          const response = await fetch(
+            `/api/runs/${runId}/stream?startIndex=${received.length}`,
+            { signal: abort.signal },
+          );
+          if (!response.ok || !response.body) {
+            throw new Error(`stream request failed: ${response.status}`);
+          }
+
+          await readJsonLines<StreamLine>(response.body, (line) => {
+            if (line.type === "step") {
+              received.push(line);
+              setEvents([...received]);
+            } else {
+              ended = true;
+              setRunStatus(line.status);
+            }
+          });
+        } catch (error) {
+          if (abort.signal.aborted) return; // the page was closed; stop quietly
+          console.warn("Lost the run stream, reconnecting", error);
+        }
+        if (!ended) {
+          await new Promise((resolve) => setTimeout(resolve, RECONNECT_DELAY_MS));
+        }
+      }
+    }
+
+    follow();
+    return () => abort.abort();
+  }, [runId]);
+
+  const steps = summarizeSteps(events);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-zinc-500">
+        Run <code>{runId}</code> · {runStatus ?? "running"}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {steps.map((step) => (
+          <li
+            key={step.name}
+            className="flex justify-between rounded border border-zinc-200 px-4 py-3"
+          >
+            <span className="font-medium">{step.name}</span>
+            <span className="text-sm text-zinc-600">
+              {step.status === "finished"
+                ? `finished in ${step.ms} ms`
+                : runStatus
+                  ? "did not finish" // the run ended while this step was still going
+                  : "running…"}
+              {step.attempts > 1 && ` · attempt ${step.attempts}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {steps.length === 0 && !runStatus && (
+        <p className="text-sm text-zinc-500">Waiting for the first step…</p>
+      )}
+    </div>
+  );
+}
+
+// Turns the raw list of events into one row per step, in the order the steps
+// first started. A step that started more than once was retried.
+function summarizeSteps(events: StepEvent[]) {
+  const rows = new Map<string, { name: string; status: string; ms?: number; attempts: number }>();
+
+  for (const event of events) {
+    const row = rows.get(event.step) ?? { name: event.step, status: "", attempts: 0 };
+    if (event.status === "started") row.attempts += 1;
+    row.status = event.status;
+    row.ms = event.ms;
+    rows.set(event.step, row);
+  }
+
+  return [...rows.values()];
+}

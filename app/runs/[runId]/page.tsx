@@ -1,0 +1,22 @@
+// /runs/:runId — the run page. The run ID in the URL is the only state,
+// so a refresh, a shared link or a sign-in redirect lands on the same run.
+//
+// Cache Components is on, so the run ID is only known at request time.
+// Next.js requires reading it inside <Suspense>; everything outside it is
+// served as a static shell straight away.
+
+import { Suspense } from "react";
+import { RunView } from "./run-view";
+
+export default function RunPage({ params }: PageProps<"/runs/[runId]">) {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-16">
+      <h1 className="text-2xl font-semibold">Account research</h1>
+      <Suspense fallback={<p className="text-sm text-zinc-500">Loading run…</p>}>
+        {params.then(({ runId }) => (
+          <RunView runId={runId} />
+        ))}
+      </Suspense>
+    </main>
+  );
+}
