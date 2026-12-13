@@ -9,6 +9,14 @@ export type StepEvent = {
   step: string; // the step function's name, e.g. "loadAccount"
   status: "started" | "finished";
   ms?: number; // how long the step took; only on "finished"
+  // What the step found, for the rep to see. Each step that has something to
+  // show adds its own named field here, so the page knows how to draw it.
+  sources?: Source[]; // from searchWeb
+};
+
+export type Source = {
+  title: string;
+  url: string;
 };
 
 // Added by the stream route after the durable stream closes, so the browser
