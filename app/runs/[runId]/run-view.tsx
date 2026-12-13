@@ -78,7 +78,7 @@ export function RunView({ runId }: { runId: string }) {
   }, [runId]);
 
   const steps = summarizeSteps(events);
-  // The pick arrives on provisionApp's "started" event; look across all events
+  // The pick arrives on startSandbox's "started" event; look across all events
   // so it isn't lost when that step's "finished" event replaces the row.
   const pickedIndex =
     events.find((event) => event.pickedUseCaseIndex !== undefined)?.pickedUseCaseIndex ?? null;

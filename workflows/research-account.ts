@@ -7,10 +7,10 @@
 
 import { createHook, getWorkflowMetadata, sleep } from "workflow";
 import { PICK_TIMEOUT, pickToken, type UseCasePick } from "./pick-hook";
+import { provisionApp } from "./provision-app";
 import { closeProgressStream } from "./report-progress";
 import { buildPyramid } from "./steps/build-pyramid";
 import { proposeUseCases } from "./steps/propose-use-cases";
-import { provisionApp } from "./steps/provision-app";
 import { saveResearch, saveRunEnd } from "./steps/save-research";
 import { searchWeb } from "./steps/search-web";
 
@@ -58,7 +58,12 @@ export async function researchAccount(companyName: string) {
       return { companyName, findings, pyramid, useCases, app: null };
     }
 
-    const app = await provisionApp(useCases[pick.useCaseIndex], pick.useCaseIndex);
+    const app = await provisionApp({
+      runId: workflowRunId,
+      companyName,
+      useCase: useCases[pick.useCaseIndex],
+      useCaseIndex: pick.useCaseIndex,
+    });
     await keepGoingIfSaveFails(saveRunEnd(workflowRunId, pick.useCaseIndex, app));
     return { companyName, findings, pyramid, useCases, app };
   } finally {
