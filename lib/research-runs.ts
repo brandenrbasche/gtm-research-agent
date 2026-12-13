@@ -12,12 +12,13 @@ import type { Pyramid } from "./pyramid";
 import type { UseCase } from "./use-cases";
 
 // Matches the CHECK on research_runs.status in db/schema.sql.
-export type RunStatus = "waiting-for-pick" | "built" | "expired";
+export type RunStatus = "waiting-for-pick" | "built" | "expired" | "cancelled";
 
 export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   "waiting-for-pick": "Waiting for a pick",
   built: "App built",
   expired: "Expired",
+  cancelled: "Cancelled",
 };
 
 export type SavedRun = {
@@ -134,6 +135,15 @@ export async function updateRunEnd(
       picked_index = ${pickedIndex},
       app = ${app ? JSON.stringify(app) : null}::jsonb,
       updated_at = now()
+    WHERE run_id = ${runId}
+  `;
+}
+
+// Called by the cancel route. A run cancelled before its research was saved
+// has no row, so this changes nothing for it.
+export async function markRunCancelled(runId: string) {
+  await db()`
+    UPDATE research_runs SET status = 'cancelled', updated_at = now()
     WHERE run_id = ${runId}
   `;
 }

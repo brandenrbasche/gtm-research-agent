@@ -11,10 +11,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Banner } from "@/components/ui/banner";
 import { buttonStyles } from "@/components/ui/button";
 import type { SavedRun } from "@/lib/research-runs";
+import { averageSearchScore, WEAK_SEARCH_SCORE } from "@/lib/search-quality";
 import { ActivityPanel } from "./activity-panel";
 import { BuildSection } from "./build-section";
+import { CancelButton } from "./cancel-button";
 import { ResearchSection } from "./research-section";
 import { RunHeader } from "./run-header";
 import { stateFromEvents, stateFromSaved } from "./run-state";
@@ -24,7 +27,15 @@ import { useRunEvents } from "./use-run-events";
 export function RunView({ runId, saved }: { runId: string; saved: SavedRun | null }) {
   const router = useRouter();
   const live = useRunEvents(runId, saved === null);
-  const following = live.events.length > 0 || saved === null;
+  // Decision: draw from the stream's events only while there's no saved row
+  // yet, or when the events include the run's ending. Next.js keeps a page in
+  // memory when you navigate away (Cache Components) and stops its stream; if
+  // the run finishes meanwhile, the page comes back with events that stop
+  // partway and would show a spinner forever. The saved row is complete.
+  // Rejected: clearing the events whenever the page is hidden, which would
+  // also clear them at a run's normal end and make the page jump.
+  // Doc: node_modules/next/dist/docs/app/guides/preserving-ui-state.md
+  const following = saved === null || live.endStatus !== null;
   const state = following ? stateFromEvents(live.events, live.endStatus) : stateFromSaved(saved);
 
   // The saved row changes at the pick and when the run ends. Refresh the
@@ -46,13 +57,22 @@ export function RunView({ runId, saved }: { runId: string; saved: SavedRun | nul
 
   if (live.missing) return <MissingRun reason={live.missing} />;
 
+  // Only before the build: the cancel route refuses after the pick (see there why).
+  const canCancel = following && state.outcome === null && state.pickedIndex === null;
   const proposing = state.outcome === null && state.stage === "research" && state.pyramid !== null;
+  const searchScore = state.sources ? averageSearchScore(state.sources) : null;
 
   return (
     <div className="flex min-h-full flex-col lg:flex-row">
       <div className="min-w-0 flex-1 px-6 py-8 sm:px-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-8">
-          <RunHeader state={state} />
+          <RunHeader state={state} action={canCancel && <CancelButton runId={runId} />} />
+          {searchScore !== null && searchScore < WEAK_SEARCH_SCORE && (
+            <Banner tone="warn" title="Little was found about this company">
+              The web results{state.companyName && ` for “${state.companyName}”`} don’t match it well, so the
+              research below may describe a different company with a similar name. Check the sources before using it.
+            </Banner>
+          )}
           <ResearchSection state={state} />
           {state.useCases ? (
             <UseCaseList

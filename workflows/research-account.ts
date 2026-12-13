@@ -34,12 +34,12 @@ export async function researchAccount(companyName: string) {
     const useCases = await proposeUseCases(companyName, pyramid);
 
     // Saved before the wait, so the research is kept even if nobody picks.
-    // Only titles and URLs of the sources: the page content is large and unused.
+    // Only titles, URLs and scores of the sources: the page content is large and unused.
     await keepGoingIfSaveFails(
       saveResearch({
         runId: workflowRunId,
         companyName,
-        sources: findings.map(({ title, url }) => ({ title, url })),
+        sources: findings.map(({ title, url, score }) => ({ title, url, score })),
         pyramid,
         useCases,
       }),

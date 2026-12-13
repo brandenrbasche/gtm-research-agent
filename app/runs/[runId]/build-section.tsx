@@ -1,6 +1,7 @@
 // Stages 3 and 4, Build and Ready: the four build steps as a checklist that
 // fills in as the coding agent works, then the link to the app.
 
+import { Banner } from "@/components/ui/banner";
 import { buttonStyles } from "@/components/ui/button";
 import { ArrowUpRightIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 import { SectionTitle } from "@/components/ui/section-title";
@@ -59,15 +60,12 @@ function BuildStep({ label, row, appLive }: { label: string; row?: ActivityRow; 
 function AppResult({ app }: { app: ProvisionedApp }) {
   if (app.mode === "mock") {
     return (
-      <div id="stage-ready" className="flex scroll-mt-8 animate-enter flex-col gap-1 rounded-panel border border-bad/40 bg-bad/10 p-4">
-        <p className="font-medium">The Retool build failed</p>
-        <p className="text-ink-soft">
-          {app.fallbackReason ?? "Unknown error"}. This placeholder link stands in for the app:{" "}
-          <a href={app.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-            {app.url}
-          </a>
-        </p>
-      </div>
+      <Banner id="stage-ready" tone="bad" title="The Retool build failed">
+        {app.fallbackReason ?? "Unknown error"}. This placeholder link stands in for the app:{" "}
+        <a href={app.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+          {app.url}
+        </a>
+      </Banner>
     );
   }
 
