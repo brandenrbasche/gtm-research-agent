@@ -4,16 +4,24 @@
 
 import type { ProvisionedApp, Source } from "@/lib/progress-events";
 
-// The link to the demo app built for the picked use case.
+// The link to the demo app built for the picked use case. If the real build
+// failed, say so and why, so a placeholder link is never mistaken for the app.
 export function AppLink({ app }: { app: ProvisionedApp }) {
+  if (app.mode === "mock") {
+    return (
+      <p className="mt-2 text-sm text-amber-700">
+        The Retool build failed ({app.fallbackReason ?? "unknown error"}), so this is a placeholder link:{" "}
+        <a href={app.url} target="_blank" rel="noreferrer" className="underline">
+          {app.url}
+        </a>
+      </p>
+    );
+  }
   return (
     <p className="mt-2 text-sm">
       <a href={app.url} target="_blank" rel="noreferrer" className="font-medium underline">
-        Open demo app
+        Open the Retool app
       </a>
-      {app.mode === "mock" && (
-        <span className="ml-2 text-xs text-zinc-500">(mock link; real provisioning comes later)</span>
-      )}
     </p>
   );
 }

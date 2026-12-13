@@ -17,8 +17,8 @@ export type StepEvent = {
   sources?: Source[]; // from searchWeb
   pyramid?: Pyramid; // from buildPyramid
   useCases?: UseCase[]; // from proposeUseCases
-  pickedUseCaseIndex?: number; // from provisionApp's start: which use case the rep chose
-  app?: ProvisionedApp; // from provisionApp
+  pickedUseCaseIndex?: number; // from startSandbox's start: which use case the rep chose
+  app?: ProvisionedApp; // from publishRetoolApp, or mockAppFallback if the real build failed
   modelCall?: ModelCallInfo; // on any step that called a model
 };
 
@@ -30,7 +30,8 @@ export type Source = {
 // The demo app built for the picked use case.
 export type ProvisionedApp = {
   url: string;
-  mode: "mock" | "retool"; // "mock" until real provisioning is built, and as its fallback
+  mode: "mock" | "retool"; // "mock" only when the real Retool build failed
+  fallbackReason?: string; // why the real build failed, when mode is "mock"
 };
 
 // What AI Gateway told us about one model call.
