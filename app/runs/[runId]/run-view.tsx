@@ -1,186 +1,89 @@
 "use client";
 
-// Follows one run's progress stream and shows each step's status.
+// The run page's content, for a run that's live or one that's over.
 //
-// Reconnecting: we count the step events received. If the connection ends
-// before the "run-ended" line arrives (network drop, function time limit,
-// a deploy), we ask again starting from that count, so nothing is missed or
-// shown twice. A page refresh simply starts again from 0 and
-// replays the whole run from the durable stream.
+// Decision: one component for both. A finished run is drawn from its saved
+// row (passed in as `saved`); anything else follows the live stream. Both go
+// through run-state.ts, so they look the same, and when a live run ends the
+// page doesn't swap to a different component (no flash, no replayed
+// animations). Rejected: separate live and saved views, which drifted apart.
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { readJsonLines } from "@/lib/read-json-lines";
-import type {
-  ModelCallInfo,
-  ProvisionedApp,
-  Source,
-  StepEvent,
-  StreamLine,
-} from "@/lib/progress-events";
-import type { Pyramid } from "@/lib/pyramid";
-import type { UseCase } from "@/lib/use-cases";
-import { PyramidView } from "./pyramid-view";
-import { AppLink, SourceList } from "./run-parts";
-import { UseCaseList } from "./use-case-list";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { buttonStyles } from "@/components/ui/button";
+import type { SavedRun } from "@/lib/research-runs";
+import { ActivityPanel } from "./activity-panel";
+import { BuildSection } from "./build-section";
+import { ResearchSection } from "./research-section";
+import { RunHeader } from "./run-header";
+import { stateFromEvents, stateFromSaved } from "./run-state";
+import { UseCaseList, UseCaseListSkeleton } from "./use-case-list";
+import { useRunEvents } from "./use-run-events";
 
-const RECONNECT_DELAY_MS = 1000;
+export function RunView({ runId, saved }: { runId: string; saved: SavedRun | null }) {
+  const router = useRouter();
+  const live = useRunEvents(runId, saved === null);
+  const following = live.events.length > 0 || saved === null;
+  const state = following ? stateFromEvents(live.events, live.endStatus) : stateFromSaved(saved);
 
-export function RunView({ runId }: { runId: string }) {
-  const [events, setEvents] = useState<StepEvent[]>([]);
-  const [runStatus, setRunStatus] = useState<string | null>(null);
-  const [missing, setMissing] = useState<"not-found" | "expired" | null>(null);
-
+  // The saved row changes at the pick and when the run ends. Refresh the
+  // server-rendered parts of the page then, so the sidebar's list catches up.
+  const picked = state.pickedIndex !== null;
+  const over = state.outcome !== null;
   useEffect(() => {
-    const abort = new AbortController();
-    const received: StepEvent[] = [];
-    let ended = false;
+    if (following && (picked || over)) router.refresh();
+  }, [following, picked, over, router]);
 
-    async function follow() {
-      while (!ended && !abort.signal.aborted) {
-        try {
-          const response = await fetch(
-            `/api/runs/${runId}/stream?startIndex=${received.length}`,
-            { signal: abort.signal },
-          );
-          // 404: no such run. 410: the run's data has expired (and it wasn't saved).
-          // Retrying can't change either answer, so stop and say so.
-          if (response.status === 404 || response.status === 410) {
-            ended = true;
-            setMissing(response.status === 404 ? "not-found" : "expired");
-            return;
-          }
-          if (!response.ok || !response.body) {
-            throw new Error(`stream request failed: ${response.status}`);
-          }
+  // When a live run reaches a new stage, bring that stage into view.
+  useEffect(() => {
+    if (!following) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document
+      .getElementById(`stage-${state.stage}`)
+      ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }, [following, state.stage]);
 
-          await readJsonLines<StreamLine>(response.body, (line) => {
-            if (line.type === "step") {
-              received.push(line);
-              setEvents([...received]);
-            } else {
-              ended = true;
-              setRunStatus(line.status);
-            }
-          });
-        } catch (error) {
-          if (abort.signal.aborted) return; // the page was closed; stop quietly
-          console.warn("Lost the run stream, reconnecting", error);
-        }
-        if (!ended) {
-          await new Promise((resolve) => setTimeout(resolve, RECONNECT_DELAY_MS));
-        }
-      }
-    }
+  if (live.missing) return <MissingRun reason={live.missing} />;
 
-    follow();
-    return () => abort.abort();
-  }, [runId]);
-
-  const steps = summarizeSteps(events);
-  // The pick arrives on startSandbox's "started" event; look across all events
-  // so it isn't lost when that step's "finished" event replaces the row.
-  const pickedIndex =
-    events.find((event) => event.pickedUseCaseIndex !== undefined)?.pickedUseCaseIndex ?? null;
-
-  if (missing) {
-    return (
-      <p className="text-sm text-zinc-600">
-        {missing === "not-found"
-          ? "Run not found. Check the link, or start a new run."
-          : "This run is no longer available. Its live data has expired and it was never saved."}{" "}
-        <Link href="/" className="underline">
-          Start a new run
-        </Link>
-      </p>
-    );
-  }
+  const proposing = state.outcome === null && state.stage === "research" && state.pyramid !== null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-500">
-        Run <code>{runId}</code> · {runStatus ?? "running"}
-      </p>
-      <ul className="flex flex-col gap-2">
-        {steps.map((step) => (
-          <li key={step.name} className="rounded border border-zinc-200 px-4 py-3">
-            <div className="flex justify-between">
-              <span className="font-medium">{step.name}</span>
-              <span className="text-sm text-zinc-600">
-                {step.status === "finished"
-                  ? `finished in ${step.ms} ms`
-                  : runStatus
-                    ? "did not finish" // the run ended while this step was still going
-                    : (step.note ?? "running…")}
-                {step.attempts > 1 && ` · attempt ${step.attempts}`}
-              </span>
-            </div>
-            {step.modelCall && <ModelCallLine call={step.modelCall} />}
-            {step.sources && <SourceList sources={step.sources} />}
-            {step.pyramid && <PyramidView pyramid={step.pyramid} />}
-            {step.useCases && (
-              <UseCaseList
-                runId={runId}
-                useCases={step.useCases}
-                pickedIndex={pickedIndex}
-                runEnded={runStatus !== null}
-              />
-            )}
-            {step.app && <AppLink app={step.app} />}
-          </li>
-        ))}
-      </ul>
-      {steps.length === 0 && !runStatus && (
-        <p className="text-sm text-zinc-500">Waiting for the first step…</p>
-      )}
+    <div className="flex min-h-full flex-col lg:flex-row">
+      <div className="min-w-0 flex-1 px-6 py-8 sm:px-8">
+        <div className="mx-auto flex max-w-3xl flex-col gap-8">
+          <RunHeader state={state} />
+          <ResearchSection state={state} />
+          {state.useCases ? (
+            <UseCaseList
+              runId={runId}
+              useCases={state.useCases}
+              pickedIndex={state.pickedIndex}
+              runOver={state.outcome !== null}
+            />
+          ) : (
+            proposing && <UseCaseListSkeleton />
+          )}
+          <BuildSection state={state} />
+        </div>
+      </div>
+      <ActivityPanel runId={runId} state={state} live={following} />
     </div>
   );
 }
 
-// Which model answered, who served it and what it cost, as AI Gateway reported.
-// If the gateway fell back, it names the models that failed first.
-function ModelCallLine({ call }: { call: ModelCallInfo }) {
+function MissingRun({ reason }: { reason: "not-found" | "expired" }) {
   return (
-    <p className="mt-1 text-xs text-zinc-500">
-      {call.model} via {call.provider} · ${call.cost.toFixed(4)}
-      {call.failedModels.length > 0 && (
-        <span className="text-amber-700"> · fell back from {call.failedModels.join(", ")}</span>
-      )}
-    </p>
+    <div className="flex min-h-full animate-enter flex-col items-center justify-center gap-3 px-6 text-center">
+      <h1 className="text-title font-semibold">{reason === "not-found" ? "Run not found" : "This run has expired"}</h1>
+      <p className="max-w-sm text-ink-soft">
+        {reason === "not-found"
+          ? "Check the link, or start new research."
+          : "Its live data is gone and it was never saved."}
+      </p>
+      <Link href="/" className={buttonStyles("secondary")}>
+        New research
+      </Link>
+    </div>
   );
-}
-
-type StepRow = {
-  name: string;
-  status: string;
-  ms?: number;
-  note?: string;
-  attempts: number;
-  sources?: Source[];
-  pyramid?: Pyramid;
-  useCases?: UseCase[];
-  app?: ProvisionedApp;
-  modelCall?: ModelCallInfo;
-};
-
-// Turns the raw list of events into one row per step, in the order the steps
-// first started. A step that started more than once was retried.
-function summarizeSteps(events: StepEvent[]) {
-  const rows = new Map<string, StepRow>();
-
-  for (const event of events) {
-    const row = rows.get(event.step) ?? { name: event.step, status: "", attempts: 0 };
-    if (event.status === "started") row.attempts += 1;
-    row.status = event.status;
-    row.ms = event.ms;
-    row.note = event.note;
-    row.sources = event.sources;
-    row.pyramid = event.pyramid;
-    row.useCases = event.useCases;
-    row.app = event.app;
-    row.modelCall = event.modelCall;
-    rows.set(event.step, row);
-  }
-
-  return [...rows.values()];
 }
