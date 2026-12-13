@@ -111,7 +111,7 @@ export function RunView({ runId }: { runId: string }) {
                   ? `finished in ${step.ms} ms`
                   : runStatus
                     ? "did not finish" // the run ended while this step was still going
-                    : "running…"}
+                    : (step.note ?? "running…")}
                 {step.attempts > 1 && ` · attempt ${step.attempts}`}
               </span>
             </div>
@@ -154,6 +154,7 @@ type StepRow = {
   name: string;
   status: string;
   ms?: number;
+  note?: string;
   attempts: number;
   sources?: Source[];
   pyramid?: Pyramid;
@@ -172,6 +173,7 @@ function summarizeSteps(events: StepEvent[]) {
     if (event.status === "started") row.attempts += 1;
     row.status = event.status;
     row.ms = event.ms;
+    row.note = event.note;
     row.sources = event.sources;
     row.pyramid = event.pyramid;
     row.useCases = event.useCases;

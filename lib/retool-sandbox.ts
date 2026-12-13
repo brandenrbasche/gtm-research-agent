@@ -1,4 +1,4 @@
-// Running the Retool CLI inside a Vercel Sandbox. Shared by the workflow steps
+// Running the Retool CLI and the coding agent inside a Vercel Sandbox. Shared by the workflow steps
 // (workflows/steps/build-retool-app.ts) and the scripts in scripts/, so the
 // smoke test runs exactly the code the workflow runs.
 //
@@ -11,8 +11,9 @@
 import { Sandbox } from "@vercel/sandbox";
 
 // Decision: Node 22 image, because the Retool CLI requires Node 22; it also
-// ships pnpm, which the CLI installs with. Rejected: the default "universal"
-// image (Node 24 plus coding agents we don't use yet).
+// ships pnpm, which the CLI installs with. We install Claude Code ourselves.
+// Rejected: the default "universal" image, which has Claude Code built in
+// but runs Node 24, which Retool doesn't list as supported.
 const IMAGE = "vercel/sandbox/node:22";
 
 // The image already puts pnpm's global bin folder (/vercel/.global/pnpm/bin)
@@ -20,9 +21,16 @@ const IMAGE = "vercel/sandbox/node:22";
 const RETOOL = "retool";
 const APP_DIR = "/vercel/app";
 
-// 15 minutes: a build took about 75 seconds in testing. If a run dies without
-// stopping its sandbox, this is when Vercel stops it. Hobby allows up to 45.
-const TIMEOUT_MS = 15 * 60 * 1000;
+// 30 minutes: the agent gets up to 20 (AGENT_TIMEOUT_MS), plus about 2 for
+// creating and publishing the app. If a run dies without stopping its sandbox,
+// this is when Vercel stops it. Hobby allows up to 45.
+const TIMEOUT_MS = 30 * 60 * 1000;
+
+// The coding agent: Claude Code, on the same mid-tier model as the rest of
+// the app. Its model calls go through AI Gateway (see `credentials` below).
+const AGENT_MODEL = "anthropic/claude-sonnet-5.5";
+const AGENT_TIMEOUT_MS = 20 * 60 * 1000; // Sandbox kills the agent after this
+const AGENT_MAX_TURNS = "50"; // caps how much one build can spend
 
 // Creates a sandbox with the Retool CLI ready to use.
 //
@@ -34,21 +42,30 @@ const TIMEOUT_MS = 15 * 60 * 1000;
 // persistent: false, so the sandbox is thrown away when stopped. Rejected:
 // the default (persistent), which saves the disk on stop; nothing in it is
 // worth keeping, and it would hold the rep's app code.
+//
+// Decision: Sandbox's managed AI Gateway credentials. The sandbox only ever
+// holds a placeholder key; the firewall adds the real, short-lived credential
+// to requests as they leave for AI Gateway. Sandbox also writes Claude Code's
+// settings to point at AI Gateway (tested: it works for our own install too).
+// Rejected: passing our AI Gateway key into the sandbox. Part of the agent's
+// prompt comes from web research, so a page could try to instruct an agent
+// that has a shell; there should be no real key in there for it to find.
+// Doc: https://vercel.com/docs/sandbox/concepts/credentials
 export async function createRetoolSandbox(snapshotId = process.env.SANDBOX_SNAPSHOT_ID) {
-  const common = { persistent: false, timeout: TIMEOUT_MS };
+  const common = { persistent: false, timeout: TIMEOUT_MS, credentials: { aiGateway: true } } as const;
 
   if (snapshotId) {
     try {
       return await Sandbox.create({ ...common, source: { type: "snapshot", snapshotId } });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      console.error(`Couldn't start from the template snapshot (${reason}); installing the CLI instead`);
+      console.error(`Couldn't start from the template snapshot (${reason}); installing the tools instead`);
     }
   }
 
   const sandbox = await Sandbox.create({ ...common, image: IMAGE });
   try {
-    await installRetoolCli(sandbox);
+    await installTools(sandbox);
   } catch (error) {
     await sandbox.stop();
     throw error;
@@ -56,8 +73,15 @@ export async function createRetoolSandbox(snapshotId = process.env.SANDBOX_SNAPS
   return sandbox;
 }
 
-export async function installRetoolCli(sandbox: Sandbox) {
+// The tools every build needs: the Retool CLI, Claude Code, and Retool's own
+// `retool-ready` skill (its guide to how these apps are structured), installed
+// where Claude Code looks for skills.
+export async function installTools(sandbox: Sandbox) {
   await runInSandbox(sandbox, "install the Retool CLI", "pnpm", ["add", "-g", "@tryretool/cli"]);
+  await runInSandbox(sandbox, "install Claude Code", "npm", ["install", "-g", "@anthropic-ai/claude-code"]);
+  await runInSandbox(sandbox, "install Retool's skill", RETOOL, [
+    "skill", "install", "retool-ready", "--agent", "claude-code",
+  ]);
 }
 
 // Logs the CLI in to the Retool org. Runs at the start of every build and
@@ -95,7 +119,83 @@ export async function createRetoolApp(sandbox: Sandbox, name: string) {
   return readJson<{ appUuid: string }>(init, "create the app").appUuid;
 }
 
+// Starts the coding agent on the app, in the background, and returns its
+// command ID. A build takes minutes, longer than one function should run, so
+// the workflow checks on it with checkCodingAgent instead of waiting here.
+//
+// The prompt is passed as one argument, never through a shell (it contains a
+// company name the rep typed and model-written text).
+// --dangerously-skip-permissions: Claude Code normally asks before running
+// commands, to protect your own computer. This is a throwaway sandbox with no
+// secrets in it, which is exactly what it's for.
+export async function startCodingAgent(sandbox: Sandbox, prompt: string) {
+  const command = await sandbox.runCommand({
+    cmd: "claude",
+    args: [
+      "-p", prompt,
+      "--model", AGENT_MODEL,
+      "--max-turns", AGENT_MAX_TURNS,
+      "--output-format", "json", // one JSON summary at the end, with the cost
+      "--dangerously-skip-permissions",
+    ],
+    cwd: APP_DIR,
+    detached: true,
+    timeoutMs: AGENT_TIMEOUT_MS,
+  });
+  return command.cmdId;
+}
+
+export type CodingAgentResult = { costUsd: number; turns: number; model: string };
+
+// How long one check waits for the agent to finish before answering "still
+// working". Short, so a check is a quick look, not a long-running function.
+const CHECK_WAIT_MS = 5 * 1000;
+
+// Our own deadline: the agent's time limit plus a margin. If the agent hasn't
+// reported finishing by then (say the sandbox died with it), give up.
+const AGENT_DEADLINE_MS = AGENT_TIMEOUT_MS + 2 * 60 * 1000;
+
+// Looks at the agent, waiting at most CHECK_WAIT_MS: null while it's still
+// working, its cost and turn count when it finished, or an error if it failed.
+//
+// Decision: `wait()` with a short abort signal. A command looked up again by
+// its ID has `exitCode: null` until you call `wait()` on it, even long after
+// it exited (tested; the SDK docs say the same).
+// Rejected: reading `exitCode` from getCommand, which never changes; our first
+// smoke run polled it for hours after the agent and sandbox were gone.
+// Doc: https://vercel.com/docs/sandbox/sdk/javascript (Command class accessors)
+export async function checkCodingAgent(sandbox: Sandbox, cmdId: string, startedAt: number): Promise<CodingAgentResult | null> {
+  const command = await sandbox.getCommand(cmdId);
+  const signal = AbortSignal.timeout(CHECK_WAIT_MS);
+  let finished;
+  try {
+    finished = await command.wait({ signal });
+  } catch (error) {
+    if (!signal.aborted) throw error;
+    if (Date.now() - startedAt > AGENT_DEADLINE_MS) throw new Error("the coding agent ran out of time");
+    return null; // still working
+  }
+
+  const stdout = hideToken(await finished.stdout());
+  let summary: { is_error?: boolean; subtype?: string; total_cost_usd?: number; num_turns?: number } = {};
+  try {
+    summary = JSON.parse(stdout);
+  } catch {
+    // no JSON summary, e.g. the agent was killed; the exit code explains it
+  }
+
+  if (finished.exitCode !== 0 || summary.is_error) {
+    console.error(`Coding agent failed (exit ${finished.exitCode}):\n${hideToken(await finished.output("both")).slice(-4000)}`);
+    // 137 = killed, which here means it hit AGENT_TIMEOUT_MS (tested).
+    if (finished.exitCode === 137) throw new Error("the coding agent ran out of time");
+    throw new Error(`the coding agent failed (${summary.subtype ?? `exit ${finished.exitCode}`})`);
+  }
+  return { costUsd: summary.total_cost_usd ?? 0, turns: summary.num_turns ?? 0, model: AGENT_MODEL };
+}
+
 // Pushes the app to Retool and publishes it. Returns the live URL.
+// `retool push` runs `retool check` first and refuses to push an app that
+// fails it, so the agent's work is verified here, not taken on trust.
 export async function publishRetoolApp(sandbox: Sandbox, identifier: string) {
   await runInSandbox(sandbox, "push the app", RETOOL, ["push", "--wait", "--json", "-m", "First version"], {
     cwd: APP_DIR,
