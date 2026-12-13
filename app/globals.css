@@ -1,26 +1,122 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+  The design system. Every color, text size, corner radius and animation the
+  app uses is defined here, once, and components use these names only.
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  Decision: our own small set of tokens, styled with Tailwind.
+  Rejected: a component library (Radix, shadcn/ui). This app has no dialogs,
+  menus or popovers, which is what those earn their keep on.
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  Rules the components follow:
+  - Spacing: a 4px grid, and only these steps: 1, 2, 3, 4, 6, 8, 12
+    (4, 8, 12, 16, 24, 32, 48 px). No one-off values.
+  - Text: the four sizes below. Nothing else.
+  - Color: by role (page, surface, ink…), never a raw color in a component.
+  - Dark only. One theme, done properly, instead of two half-tested ones.
+*/
+
+@theme {
+  /* Backgrounds, darkest to lightest */
+  --color-page: #0a0a0b; /* the page itself */
+  --color-surface: #111113; /* sidebar, cards, panels */
+  --color-raised: #19191c; /* hover and selected states, inputs */
+
+  /* Lines */
+  --color-line: #232327; /* borders and dividers */
+  --color-line-strong: #36363c; /* a border being hovered or focused */
+
+  /* Text */
+  --color-ink: #ededef; /* primary */
+  --color-ink-soft: #a1a1ab; /* secondary */
+  --color-ink-faint: #7e7e89; /* metadata, placeholders */
+
+  /* Meaning */
+  --color-accent: #7c9cff; /* focus rings, the current selection */
+  --color-good: #4cc38a;
+  --color-warn: #f0b849;
+  --color-bad: #f2685f;
+
+  /* Text sizes, each with its line height. 13px is the body size. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 0.9375rem;
+  --text-title--line-height: 1.5rem;
+  --text-display: 1.5rem;
+  --text-display--line-height: 2rem;
+
+  /* Corners: controls (buttons, inputs, rows) and panels (cards, sections) */
+  --radius-control: 0.375rem;
+  --radius-panel: 0.625rem;
+
+  /* Motion. One easing curve; "enter" is how streamed content arrives. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-enter: enter 280ms var(--ease-out) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 1;
+    }
   }
 }
 
+/* The Geist fonts are loaded in app/layout.tsx, which sets these variables. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  color-scheme: dark;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One focus style everywhere, shown for keyboard use only. In the base layer
+   so a component can replace it (the text input shows an accent border). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  }
+}
+
+/* People who turn animations off in their system settings get none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
