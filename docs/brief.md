@@ -19,15 +19,16 @@ With this version, Vercel replaces the agent's runtime and model routing.
 - **Workflows:** runs the agent as durable background steps, pauses for the seller's pick, and resumes after a crash, deploy, or redirect.
 - **AI Gateway:** every model call, with fallback order as configuration and model and cost per request.
 - **AI SDK:** structured outputs, tool calls, and streaming.
+- **Sandbox:** an isolated microVM where a coding agent writes and publishes the demo app with the Retool CLI.
 - **Fluid Compute and Next.js:** the runtime and a thin UI.
 
 ## How the agent works
 
 1. **Research:** web search (Tavily)
 2. **Value pyramid:** one model call fills four layers of a Graylock Value Pyramid (corporate objectives, strategy, initiatives, and four critical capabilities).
-3. **Use cases:** outptus six internal-tool use cases from the pyramid, each tied to a capability.
+3. **Use cases:** outputs four internal-tool use cases from the pyramid, one for each critical capability.
 4. **Pick:** the run pauses until the seller chooses one.
-5. **Provision:** build the demo app through the Retool MCP server.
+5. **Provision:** a coding agent builds the demo app with the Retool CLI inside a Vercel Sandbox.
 
 
 ## Demo scope

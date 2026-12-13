@@ -8,6 +8,7 @@
 import { closeProgressStream } from "./report-progress";
 import { buildPyramid } from "./steps/build-pyramid";
 import { loadAccount } from "./steps/load-account";
+import { proposeUseCases } from "./steps/propose-use-cases";
 import { searchWeb } from "./steps/search-web";
 
 export async function researchAccount(companyName: string) {
@@ -23,8 +24,9 @@ export async function researchAccount(companyName: string) {
     ]);
 
     const pyramid = await buildPyramid(account, findings);
+    const useCases = await proposeUseCases(account, pyramid);
 
-    return { account, findings, pyramid };
+    return { account, findings, pyramid, useCases };
   } finally {
     // Runs whether the steps succeeded or a step failed for good, so the run
     // page is always told the run is over instead of waiting forever.

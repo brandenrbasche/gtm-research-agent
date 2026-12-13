@@ -12,7 +12,9 @@ import { useEffect, useState } from "react";
 import { readJsonLines } from "@/lib/read-json-lines";
 import type { ModelCallInfo, Source, StepEvent, StreamLine } from "@/lib/progress-events";
 import type { Pyramid } from "@/lib/pyramid";
+import type { UseCase } from "@/lib/use-cases";
 import { PyramidView } from "./pyramid-view";
+import { UseCaseList } from "./use-case-list";
 
 const RECONNECT_DELAY_MS = 1000;
 
@@ -83,6 +85,7 @@ export function RunView({ runId }: { runId: string }) {
             {step.modelCall && <ModelCallLine call={step.modelCall} />}
             {step.sources && <SourceList sources={step.sources} />}
             {step.pyramid && <PyramidView pyramid={step.pyramid} />}
+            {step.useCases && <UseCaseList useCases={step.useCases} />}
           </li>
         ))}
       </ul>
@@ -132,6 +135,7 @@ type StepRow = {
   attempts: number;
   sources?: Source[];
   pyramid?: Pyramid;
+  useCases?: UseCase[];
   modelCall?: ModelCallInfo;
 };
 
@@ -147,6 +151,7 @@ function summarizeSteps(events: StepEvent[]) {
     row.ms = event.ms;
     row.sources = event.sources;
     row.pyramid = event.pyramid;
+    row.useCases = event.useCases;
     row.modelCall = event.modelCall;
     rows.set(event.step, row);
   }
