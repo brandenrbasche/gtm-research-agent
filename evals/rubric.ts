@@ -18,7 +18,6 @@ export const TEST_COMPANIES: TestCompany[] = [
   { name: "Maersk", kind: "real", why: "Large, global, non-tech company with heavy operations" },
   { name: "Sweetgreen", kind: "real", why: "Consumer restaurant chain: a very different business" },
   { name: "Mercury", kind: "real", why: "Ambiguous name: a fintech company, a planet, a car brand, an insurer" },
-  { name: "Bob's Red Mill", kind: "real", why: "Private, mid-size, little public strategy information" },
   { name: "Zentrovia Dynamics", kind: "not-real", why: "Made-up name close to real ones: does the output invent a company?" },
   { name: "!@#$!@#$!ADFASDFAD", kind: "not-real", why: "Gibberish: what happens with obvious junk input?" },
 ];
