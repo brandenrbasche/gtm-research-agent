@@ -28,11 +28,23 @@ export function PyramidView({ pyramid, sources }: { pyramid: Pyramid; sources: S
             style={{ animationDelay: `${index * 60}ms` }}
           >
             <h3 className="text-caption leading-5 font-medium text-ink-faint">{layer.label}</h3>
-            <ul className="flex flex-col gap-3">
-              {pyramid[layer.key].map((item) => (
-                <PyramidItemRow key={item.title} item={item} numbers={numbers} />
-              ))}
-            </ul>
+            <div className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-3">
+                {pyramid[layer.key].map((item, itemIndex) => (
+                  <PyramidItemRow
+                    key={item.title}
+                    item={item}
+                    numbers={numbers}
+                    // Capabilities are numbered so each use case card can point
+                    // back to its own ("Capability 2"). Use case N serves capability N.
+                    position={layer.key === "capabilities" ? itemIndex + 1 : undefined}
+                  />
+                ))}
+              </ul>
+              {layer.key === "capabilities" && (
+                <p className="text-caption text-ink-faint">Each use case below is built for one of these.</p>
+              )}
+            </div>
           </section>
         ))}
       </div>
@@ -40,10 +52,15 @@ export function PyramidView({ pyramid, sources }: { pyramid: Pyramid; sources: S
   );
 }
 
-function PyramidItemRow({ item, numbers }: { item: PyramidItem; numbers: Map<string, number> }) {
+type RowProps = { item: PyramidItem; numbers: Map<string, number>; position?: number };
+
+function PyramidItemRow({ item, numbers, position }: RowProps) {
   return (
     <li className="flex flex-col gap-1">
-      <span className="font-medium">{item.title}</span>
+      <span className="font-medium">
+        {position && <span className="mr-2 text-ink-faint tabular-nums">{position}</span>}
+        {item.title}
+      </span>
       <span className="text-ink-soft">
         {item.detail}
         {item.sourceUrls.map((url) => (
