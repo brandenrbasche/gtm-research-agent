@@ -56,6 +56,10 @@ export function UseCaseList({ runId, useCases, pickedIndex, runOver }: Props) {
   return (
     <section id="stage-choose" className="flex scroll-mt-8 animate-enter flex-col gap-3">
       <SectionTitle title="Use cases" />
+      <p className="text-ink-soft">
+        Each tool maps to one critical capability: the level of the pyramid where a tool helps day to day. Each one
+        ties back to the goals above it.
+      </p>
       <ul className="grid gap-3 sm:grid-cols-2">
         {useCases.map((useCase, index) => (
           <li key={useCase.title} className="animate-enter" style={{ animationDelay: `${index * 60}ms` }}>
@@ -72,12 +76,18 @@ export function UseCaseList({ runId, useCases, pickedIndex, runOver }: Props) {
                   : "border-line bg-surface enabled:hover:border-line-strong"
               } ${chosenIndex !== null && chosenIndex !== index ? "opacity-50" : ""}`}
             >
-              <span className="block text-caption text-ink-faint">{useCase.capability}</span>
+              {/* Use case N serves capability N, numbered the same as in the pyramid. */}
+              <span className="block text-caption font-medium text-ink-soft">
+                Capability {index + 1} · {useCase.capability}
+              </span>
               <span className="flex flex-col gap-1">
                 <span className="text-title font-semibold">{useCase.title}</span>
                 <span className="text-ink-soft">{useCase.whatItDoes}</span>
               </span>
-              <span className="block text-ink-faint">{useCase.whyItMatters}</span>
+              <span className="block text-ink-faint">
+                <span className="font-medium text-ink-soft">Why it matters: </span>
+                {useCase.whyItMatters}
+              </span>
               <span className="mt-auto flex flex-col gap-2">
                 <span className="block text-caption text-ink-faint">For {useCase.users}</span>
                 <span className="flex flex-wrap gap-1">
