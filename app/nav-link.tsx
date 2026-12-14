@@ -3,8 +3,8 @@
 // A sidebar link that highlights itself when it points at the current page.
 //
 // A Client Component because it reads the current URL. With Cache Components,
-// reading the URL of a page with a run ID can't be done at build time, so
-// this must render inside <Suspense> (it does: see app/sidebar.tsx).
+// a page with a run ID can't read its URL at build time, so this renders inside
+// <Suspense> (see app/sidebar.tsx).
 // Doc: node_modules/next/dist/docs/app/api-reference/functions/use-pathname.md
 
 import Link from "next/link";

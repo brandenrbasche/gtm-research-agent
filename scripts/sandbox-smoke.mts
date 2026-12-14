@@ -1,11 +1,10 @@
-// Smoke test: can a coding agent build a Retool app inside a Vercel Sandbox,
-// and can the Retool CLI publish it? Run with: npm run sandbox:smoke
+// Smoke test: can a coding agent build a Retool app in a Vercel Sandbox, and
+// can the Retool CLI publish it? Run with: npm run sandbox:smoke
 //
-// It calls the same functions the workflow's build steps call
-// (lib/retool-sandbox.ts) and the same prompt (prompts/build-retool-app.ts),
-// outside the workflow, so a Sandbox, agent or Retool problem can be tested on
-// its own. It uses an invented sample use case and publishes the app as
-// "sandbox-smoke-<time>"; delete it in Retool afterwards. Costs one agent run.
+// Calls the same functions and prompt as the workflow's build steps, outside
+// the workflow, so a Sandbox, agent or Retool problem can be tested on its own.
+// Publishes a made-up use case as "sandbox-smoke-<time>"; delete it in Retool
+// afterwards. Costs one agent run.
 //
 // Needs in .env.local (from `vercel env pull`):
 //   VERCEL_OIDC_TOKEN    lets the SDK create sandboxes; expires after 12 hours

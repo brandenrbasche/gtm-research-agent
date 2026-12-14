@@ -1,6 +1,5 @@
-// One shape for everything the run page draws, built either from the live
-// events on the run's stream or from the row saved in Postgres. Both go
-// through here, so a run looks the same live and after it's finished.
+// One shape for everything the run page draws, built from the live stream or
+// the saved row, so a run looks the same live and after it's finished.
 // Plain functions only: no fetching, no React.
 
 import type { Tone } from "@/components/ui/status-dot";

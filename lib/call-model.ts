@@ -1,9 +1,8 @@
-// Every model call in the app goes through this one function, so routing,
-// retries and the model/cost reporting are set in one place.
+// Every model call goes through here, so routing, retries and model/cost
+// reporting live in one place.
 //
-// The model string (e.g. "anthropic/claude-sonnet-5.5") routes through
-// AI Gateway automatically. Locally it authenticates with AI_GATEWAY_API_KEY;
-// on Vercel it uses the project's OIDC identity, so no key is needed there.
+// A model string like "anthropic/claude-sonnet-5.5" routes through AI Gateway.
+// Locally it uses AI_GATEWAY_API_KEY; on Vercel, the project's OIDC identity.
 
 import { generateText, Output } from "ai";
 import type { z } from "zod";
@@ -19,8 +18,8 @@ type CallModelInput<T> = {
   instructions: string; // the system prompt
   prompt: string;
   schema: z.ZodType<T>; // the shape the answer must have; the answer is checked against it
-  // Only the eval script sets this: use exactly this model, with no fallbacks,
-  // so each model in the chain can be tested on its own.
+  // Only the eval sets this: exactly this model, no fallbacks, so each model
+  // in the chain can be tested on its own.
   model?: string;
 };
 
@@ -38,16 +37,16 @@ export async function callModel<T>(
     prompt: input.prompt,
     output: Output.object({ name: input.task, schema: input.schema }),
     // Decision: no AI SDK retries; the Workflow step is the only retry layer.
-    // Rejected: the default of 2, which inside a step that Workflow retries 3
-    // times could turn one failing call into 12, none of them visible on the
-    // run page. The gateway already fails over across providers and models.
+    // Rejected: the default of 2, which inside a step Workflow retries 3 times
+    // could turn one failing call into 12, none visible on the run page.
+    // AI Gateway already fails over across providers and models.
     maxRetries: 0,
     timeout: TIMEOUT_MS,
     providerOptions: {
       gateway: {
         models: fallbacks, // tried in order if the primary fails
-        // Lets AI Gateway's reporting endpoint group cost by task. That endpoint
-        // needs a Pro or Enterprise plan; the dashboard itself doesn't show tags.
+        // Lets AI Gateway's reporting endpoint group cost by task (Pro or
+        // Enterprise only; the dashboard doesn't show tags).
         tags: [input.task],
       },
     },
@@ -59,8 +58,8 @@ export async function callModel<T>(
   };
 }
 
-// The parts of AI Gateway's response metadata we read. Shape from
-// vercel.com/docs/ai-gateway/models-and-providers/provider-filtering-and-ordering
+// The parts of AI Gateway's response metadata we read.
+// Doc: vercel.com/docs/ai-gateway/models-and-providers/provider-filtering-and-ordering
 type GatewayMetadata = {
   cost?: string; // decimal string, in US dollars
   routing?: {

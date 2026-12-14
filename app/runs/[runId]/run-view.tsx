@@ -1,11 +1,9 @@
 "use client";
 
-// The run page's content, for a run that's live or one that's over.
+// The run page's content, for a live run or one that's over.
 //
-// Decision: one component for both. A finished run is drawn from its saved
-// row (passed in as `saved`); anything else follows the live stream. Both go
-// through run-state.ts, so they look the same, and when a live run ends the
-// page doesn't swap to a different component (no flash, no replayed
+// Decision: one component for both. Both go through run-state.ts, so they look
+// the same, and when a live run ends there's no swap (no flash, no replayed
 // animations). Rejected: separate live and saved views, which drifted apart.
 
 import Link from "next/link";
@@ -27,19 +25,18 @@ import { useRunEvents } from "./use-run-events";
 export function RunView({ runId, saved }: { runId: string; saved: SavedRun | null }) {
   const router = useRouter();
   const live = useRunEvents(runId, saved === null);
-  // Decision: draw from the stream's events only while there's no saved row
-  // yet, or when the events include the run's ending. Next.js keeps a page in
-  // memory when you navigate away (Cache Components) and stops its stream; if
-  // the run finishes meanwhile, the page comes back with events that stop
-  // partway and would show a spinner forever. The saved row is complete.
-  // Rejected: clearing the events whenever the page is hidden, which would
-  // also clear them at a run's normal end and make the page jump.
+  // Decision: draw from the stream only while there's no saved row yet, or when
+  // the events include the run's ending. Next.js keeps a hidden page in memory
+  // but stops its stream, so if the run finishes meanwhile, the page comes back
+  // with partial events and a spinner that never stops. The saved row is
+  // complete. Rejected: clearing events whenever the page is hidden, which also
+  // clears them at a normal end and makes the page jump.
   // Doc: node_modules/next/dist/docs/app/guides/preserving-ui-state.md
   const following = saved === null || live.endStatus !== null;
   const state = following ? stateFromEvents(live.events, live.endStatus) : stateFromSaved(saved);
 
-  // The saved row changes at the pick and when the run ends. Refresh the
-  // server-rendered parts of the page then, so the sidebar's list catches up.
+  // The saved row changes at the pick and at the end. Refresh the server parts
+  // then, so the sidebar catches up.
   const picked = state.pickedIndex !== null;
   const over = state.outcome !== null;
   useEffect(() => {

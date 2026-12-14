@@ -1,11 +1,10 @@
-// The coding agent's prompt for building the Retool app. Kept in its own file
-// so the wording can be reviewed and changed without touching the steps.
+// The coding agent's prompt for building the Retool app, kept apart from the
+// steps so the wording is easy to review and change.
 // All wording here is original to this project.
 //
-// Decision: the picked use case is the heart of the prompt, inside a few fixed
-// instructions the agent can't infer (where the app is, how to check it, that
-// there's no real data, that we publish it ourselves).
-// Rejected: sending the use case alone, with no instructions around it.
+// Decision: the picked use case, wrapped in a few fixed instructions the agent
+// can't infer (where the app is, how to check it, that there's no real data,
+// that we publish it ourselves). Rejected: the use case alone.
 //
 // Type-only import: plain Node (the smoke test) strips it, so the "@/" alias
 // is never resolved at runtime.

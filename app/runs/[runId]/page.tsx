@@ -1,19 +1,17 @@
-// /runs/:runId — the run page. The run ID in the URL is the only state,
-// so a refresh or a shared link lands on the same run.
+// /runs/:runId — the run page. The run ID in the URL is the only state, so a
+// refresh or a shared link lands on the same run.
 //
-// Cache Components is on, so the run ID is only known at request time.
-// Next.js requires reading it inside <Suspense>; everything outside it is
-// served as a static shell straight away, and the skeleton below holds the
-// page's shape until the run streams in.
+// With Cache Components, the run ID is only known at request time, so it's read
+// inside <Suspense>. Everything outside is a static shell served right away,
+// and the skeleton below holds the page's shape until the run streams in.
 //
-// Decision: cache finished runs, not live ones. A finished run (built,
-// expired or cancelled) never changes, so after its first visit Vercel keeps
-// the rendered page and later visitors skip the database. A live run changes
-// every second, so its lookup is cached for seconds only, which keeps it out
-// of the kept page. Nothing clears the cache: a finished run never changes,
-// and each deploy starts with an empty cache.
-// Rejected: no caching (every visit queries Postgres for data that can't
-// change); one lifetime for every run (a live run would show stale steps).
+// Decision: cache finished runs, not live ones. A finished run (built, expired
+// or cancelled) never changes, so after its first visit the rendered page is
+// kept and later visits skip the database. A live run's lookup is cached for
+// seconds only, which keeps it out of the kept page. Nothing clears the cache:
+// finished runs don't change, and each deploy starts empty.
+// Rejected: no caching (every visit queries data that can't change); one
+// lifetime for every run (a live run would show stale steps).
 // Doc: node_modules/next/dist/docs/app/guides/incremental-static-regeneration-cache-components.md
 // and app/api-reference/functions/cacheLife.md ("Conditional cache lifetimes")
 
@@ -23,10 +21,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getResearchRun, type RunStatus } from "@/lib/research-runs";
 import { RunView } from "./run-view";
 
-// Next.js keeps a run's rendered page only if the route lists at least one
-// run ID at build time, to practise rendering it. No real run exists then,
-// so this is a placeholder: it renders as "Run not found". Every real run is
-// kept on its first visit instead.
+// Next.js keeps a run's rendered page only if the route lists at least one run
+// ID at build time. No real run exists then, so this placeholder renders as
+// "Run not found"; real runs are kept on their first visit.
 // Doc: node_modules/next/dist/docs/app/guides/migrating-to-cache-components.md
 // ("generateStaticParams must return at least one param")
 export async function generateStaticParams() {
@@ -43,13 +40,13 @@ export default function RunPage({ params }: PageProps<"/runs/[runId]">) {
   );
 }
 
-// Decision: a run that is over (built, expired or cancelled) is drawn from
-// Postgres; anything else follows the live stream. Workflow deletes a finished
-// run's data after a day on Hobby, but the saved row stays.
-// A run waiting for a pick stays live, so the rep can still pick.
-// Rejected: always reading Postgres, which can't show steps as they happen.
+// Decision: a run that's over (built, expired or cancelled) is drawn from
+// Postgres; anything else, including a run waiting for a pick, follows the
+// live stream. Workflow deletes a finished run's data after a day on Hobby, but
+// the saved row stays. Rejected: always reading Postgres, which can't show
+// steps as they happen.
 //
-// Keyed by run ID so moving between runs starts fresh, with no leftovers.
+// Keyed by run ID so moving between runs starts fresh.
 async function RunContent({ runId }: { runId: string }) {
   const saved = await getSavedRunOrNull(runId);
   const over = saved && saved.status !== "waiting-for-pick" ? saved : null;
@@ -65,8 +62,7 @@ async function getSavedRunOrNull(runId: string) {
 
   try {
     const run = await getResearchRun(runId);
-    // "max" keeps a finished run for good; "seconds" re-reads a live or
-    // not-yet-saved run on nearly every visit.
+    // "max" keeps a finished run for good; "seconds" re-reads a live or unsaved run.
     if (run && FINISHED.includes(run.status)) cacheLife("max");
     else cacheLife("seconds");
     return run;

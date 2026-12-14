@@ -1,10 +1,8 @@
-// Step 4 of the run, in order: start a sandbox, create the Retool app, have
-// the coding agent build the use case into it, publish it. Falls back to a
-// mock link if any part fails for good.
+// Step 4: start a sandbox, create the Retool app, have the coding agent build
+// the use case, then publish. Falls back to a mock link if any part fails.
 //
-// This runs in the workflow, not as a step: it only orders the steps, so it
-// follows the workflow rules (no I/O of its own). The steps it calls are in
-// ./steps/build-retool-app.ts and ./steps/mock-app-fallback.ts.
+// Not a step itself: it only orders steps, so it follows the workflow rules
+// (no I/O of its own).
 
 import type { Sandbox } from "@vercel/sandbox";
 import { sleep } from "workflow";
@@ -28,13 +26,11 @@ export async function provisionApp(input: {
     sandbox = await startSandbox(input.useCaseIndex);
     await createApp(sandbox, name);
 
-    // Decision: start the agent, then check on it every 15 seconds, sleeping
-    // in between. A sleeping workflow uses no compute, and no function stays
-    // open for the minutes a build takes.
-    // Rejected: one step that waits for the agent to finish, which could run
-    // past the function time limit and would restart the build if a deploy
-    // landed mid-way. Sandbox kills the agent at 20 minutes, and the check
-    // has its own deadline as a backstop, so this loop always ends.
+    // Decision: start the agent, then check every 15 seconds and sleep in between.
+    // A sleeping run uses no compute, and no function stays open during the build.
+    // Rejected: one step that waits for the agent, which could hit the function
+    // time limit and would restart the build if a deploy landed mid-way.
+    // The loop always ends: Sandbox stops the agent at 20 minutes.
     const agent = await startAgent(sandbox, buildRetoolAppPrompt(input.companyName, input.useCase));
     while (!(await checkAgent(sandbox, agent.cmdId, agent.startedAt))) {
       await sleep("15s");
@@ -43,31 +39,27 @@ export async function provisionApp(input: {
     return await publishApp(sandbox, identifier);
   } catch (error) {
     // Decision: a failed build falls back to a mock link with the reason.
-    // Rejected: failing the run, which would leave the rep with research but
-    // no app and no explanation. The full error is in the function logs.
+    // Rejected: failing the run, which leaves the rep with no app and no reason.
     console.error("Retool build failed; using the mock app:", error);
     return await mockAppFallback(identifier, readableReason(error));
   } finally {
-    // Stop the sandbox whatever happened. Stopping is itself a step (the SDK
-    // makes Sandbox methods steps), so it's retried like one. If it still
-    // fails, the sandbox's own timeout stops it, so don't fail the run.
+    // Always stop the sandbox. If stopping fails, its own timeout stops it
+    // later, so don't fail the run over it.
     if (sandbox) {
       await sandbox.stop().catch((error: unknown) => console.error("Couldn't stop the sandbox:", error));
     }
   }
 }
 
-// Workflow wraps a step's error as `Step "<internal step id>" failed after N
-// retries: <our message>`. The rep only needs our message, e.g.
-// `"create the app" failed (exit 1)`.
+// Workflow wraps step errors as `Step "<id>" failed after N retries: <message>`.
+// The rep only needs the message.
 function readableReason(error: unknown) {
   const message = error instanceof Error ? error.message : "unknown error";
   return message.replace(/^Step ".*?" failed after \d+ retries: /, "");
 }
 
-// The app's URL slug in Retool, e.g. "design-review-queue-x7k2m9".
-// Ends with part of the run ID so it's unique in the Retool org even when two
-// runs pick a use case with the same title.
+// The app's URL slug in Retool, e.g. "design-review-queue-x7k2m9". The run ID
+// suffix keeps it unique when two runs pick the same title.
 function appIdentifier(title: string, runId: string) {
   const slug = title
     .toLowerCase()

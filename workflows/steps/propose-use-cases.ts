@@ -1,7 +1,5 @@
-// Step 3 of the run: one model call turns the pyramid into four internal-tool
-// use cases, one per critical capability. Same model plumbing as the pyramid
-// step: fallbacks, a single retry layer, and model/cost reporting come from
-// callModel.
+// Step 3: one model call turns the pyramid into 4 internal-tool use cases,
+// one per critical capability.
 
 import { callModel } from "@/lib/call-model";
 import type { Pyramid } from "@/lib/pyramid";

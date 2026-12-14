@@ -1,10 +1,8 @@
-// The sidebar's list of recent research: the newest saved runs, each linking
-// to its run page.
+// The sidebar's list of recent runs.
 //
-// Decision: read the database on every request. This component sits inside
-// <Suspense> in the sidebar, so the rest of the page still shows instantly.
-// Rejected: caching the list with "use cache" and clearing it after each save.
-// Always correct beats saving one small query, and it's one less moving part.
+// Decision: read the database on every request. It sits inside <Suspense>, so
+// the rest of the page still shows instantly. Rejected: caching the list and
+// clearing it after each save; always correct beats saving one small query.
 // Doc: node_modules/next/dist/docs/app/getting-started/fetching-data.md and
 // messages/blocking-prerender-dynamic.md ("Wrap in or move into Suspense")
 
@@ -22,9 +20,9 @@ const STATUS_TONES: Record<RunStatus, Tone> = {
 };
 
 export async function RecentRuns() {
-  // Prerendering stops here, so the query only ever runs for a real request.
-  // Without it, the build starts the query, Next.js cuts it off when the
-  // prerender finishes, and the catch below mistakes that for an outage.
+  // Prerendering stops here, so the query only runs for a real request.
+  // Without it, the build starts the query, Next.js cuts it off, and the catch
+  // below mistakes that for an outage.
   // Doc: node_modules/next/dist/docs/app/api-reference/functions/connection.md
   await connection();
 

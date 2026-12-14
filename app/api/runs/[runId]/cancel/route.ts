@@ -1,13 +1,12 @@
 // POST /api/runs/:runId/cancel
 //
-// Stops a run before its build starts: while it researches, or while it waits
-// for the rep's pick. A saved run is marked "cancelled", so the sidebar shows it.
+// Stops a run before its build starts: while it researches or waits for the
+// pick. A saved run is marked "cancelled" so the sidebar shows it.
 //
-// Decision: no cancelling once the build has started. Cancelling stops the
-// workflow where it is, so the `finally` in provision-app.ts that stops the
-// sandbox would never run, and the coding agent would keep spending until the
-// sandbox times out. Rejected: cancelling at any time, which needs every build
-// step to listen for an abort signal (more code for a 2–3 minute build).
+// Decision: no cancelling once the build starts. Cancelling stops the workflow
+// where it is, so the `finally` that stops the sandbox (provision-app.ts)
+// wouldn't run, and the agent would keep spending until the sandbox times out.
+// Rejected: cancel at any time, which needs every build step to handle an abort.
 // Doc: node_modules/workflow/docs/api-reference/workflow-api/get-run.mdx ("Cancel a run")
 //
 // No auth in this demo, as with the pick route.
@@ -33,9 +32,9 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/runs/[runI
   }
 
   await run.cancel({ cancelReason: "Cancelled by the rep" });
-  // Cancelling doesn't close the run's progress stream (checked locally), and
-  // the workflow's own `finally` that closes it won't run now. Close it here,
-  // so every open page gets the "run-ended" line and shows "Cancelled".
+  // Cancelling doesn't close the run's stream, and the workflow's `finally` that
+  // closes it won't run now. Close it here, so every open page gets the
+  // "run-ended" line and shows "Cancelled".
   // Doc: node_modules/workflow/docs/foundations/streaming.mdx ("Writing to another run's stream")
   await run.getWritable().close();
   await markRunCancelled(runId);

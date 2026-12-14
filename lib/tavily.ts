@@ -1,7 +1,8 @@
-// One Tavily web search. Reference: https://docs.tavily.com/documentation/api-reference/endpoint/search
+// Tavily web search.
+// Doc: https://docs.tavily.com/documentation/api-reference/endpoint/search
 //
-// Decision: a plain fetch call. Rejected: Tavily's client library, which saves
-// a few lines but adds a dependency and hides the request we send.
+// Decision: plain fetch. Rejected: Tavily's client library, which saves a few
+// lines but adds a dependency and hides the request.
 
 import { FatalError } from "workflow";
 
@@ -15,11 +16,10 @@ export type Finding = {
 const RESULTS_PER_SEARCH = 5;
 
 // Everything we search for about one company, with repeated pages removed.
-// Used by the searchWeb step and by the eval script (evals/run-eval.mts).
+// Used by the searchWeb step and the eval.
 //
-// Decision: three focused searches at once, one per layer of what the pyramid
-// needs. Rejected: one broad search, which is simpler but tends to come back
-// thin on strategy and internal operations.
+// Decision: three focused searches at once. Rejected: one broad search, which
+// tends to come back thin on strategy and operations.
 export async function searchCompany(companyName: string): Promise<Finding[]> {
   const queries = [
     `${companyName} company overview products customers`,
@@ -39,9 +39,9 @@ export async function searchCompany(companyName: string): Promise<Finding[]> {
   });
 }
 
-// Errors that retrying cannot fix: bad request (400, 422), wrong or missing
-// key (401), key or plan limit used up (432, 433). Anything else, such as rate
-// limits (429) or a Tavily outage (500), is worth retrying.
+// Errors a retry can't fix: bad request (400, 422), bad key (401), credits or
+// plan limit used up (432, 433). Others, like rate limits (429) or an outage
+// (500), are retried.
 const DO_NOT_RETRY = [400, 401, 422, 432, 433];
 
 // A hung request fails after this long, so the step retries instead of stalling.
@@ -62,11 +62,11 @@ async function searchTavily(query: string, maxResults: number): Promise<Finding[
     body: JSON.stringify({
       query,
       max_results: maxResults,
-      // Decision: "basic" depth, the fast option at 1 credit. Rejected: "advanced",
-      // which returns richer passages but is slower and costs 2 credits.
+      // Decision: "basic" depth (fast, 1 credit). Rejected: "advanced" (richer
+      // passages, but slower and 2 credits).
       search_depth: "basic",
-      // Decision: no Tavily-written summary. Rejected: include_answer, which adds
-      // time and puts an unsourced summary between the sources and our pyramid model.
+      // Decision: no Tavily summary. Rejected: include_answer, which adds time and
+      // an unsourced summary between the sources and our model.
       include_answer: false,
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
