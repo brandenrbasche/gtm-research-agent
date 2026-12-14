@@ -5,11 +5,33 @@
 // Next.js requires reading it inside <Suspense>; everything outside it is
 // served as a static shell straight away, and the skeleton below holds the
 // page's shape until the run streams in.
+//
+// Decision: cache finished runs, not live ones. A finished run (built,
+// expired or cancelled) never changes, so after its first visit Vercel keeps
+// the rendered page and later visitors skip the database. A live run changes
+// every second, so its lookup is cached for seconds only, which keeps it out
+// of the kept page. Nothing clears the cache: a finished run never changes,
+// and each deploy starts with an empty cache.
+// Rejected: no caching (every visit queries Postgres for data that can't
+// change); one lifetime for every run (a live run would show stale steps).
+// Doc: node_modules/next/dist/docs/app/guides/incremental-static-regeneration-cache-components.md
+// and app/api-reference/functions/cacheLife.md ("Conditional cache lifetimes")
 
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getResearchRun } from "@/lib/research-runs";
+import { getResearchRun, type RunStatus } from "@/lib/research-runs";
 import { RunView } from "./run-view";
+
+// Next.js keeps a run's rendered page only if the route lists at least one
+// run ID at build time, to practise rendering it. No real run exists then,
+// so this is a placeholder: it renders as "Run not found". Every real run is
+// kept on its first visit instead.
+// Doc: node_modules/next/dist/docs/app/guides/migrating-to-cache-components.md
+// ("generateStaticParams must return at least one param")
+export async function generateStaticParams() {
+  return [{ runId: "example" }];
+}
 
 export default function RunPage({ params }: PageProps<"/runs/[runId]">) {
   return (
@@ -21,7 +43,7 @@ export default function RunPage({ params }: PageProps<"/runs/[runId]">) {
   );
 }
 
-// Decision: a run that is over (app built, or the pick expired) is drawn from
+// Decision: a run that is over (built, expired or cancelled) is drawn from
 // Postgres; anything else follows the live stream. Workflow deletes a finished
 // run's data after a day on Hobby, but the saved row stays.
 // A run waiting for a pick stays live, so the rep can still pick.
@@ -34,13 +56,23 @@ async function RunContent({ runId }: { runId: string }) {
   return <RunView key={runId} runId={runId} saved={over} />;
 }
 
+const FINISHED: RunStatus[] = ["built", "expired", "cancelled"];
+
 // If the database can't be reached, fall back to the live stream rather than
 // failing the page: a run from the last day still shows from there.
 async function getSavedRunOrNull(runId: string) {
+  "use cache";
+
   try {
-    return await getResearchRun(runId);
+    const run = await getResearchRun(runId);
+    // "max" keeps a finished run for good; "seconds" re-reads a live or
+    // not-yet-saved run on nearly every visit.
+    if (run && FINISHED.includes(run.status)) cacheLife("max");
+    else cacheLife("seconds");
+    return run;
   } catch (error) {
     console.error("Could not read the saved run from Postgres:", error);
+    cacheLife("seconds"); // don't keep an outage
     return null;
   }
 }
