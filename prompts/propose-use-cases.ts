@@ -1,5 +1,5 @@
-// The prompt for the use-case step. Kept in its own file so the wording can be
-// reviewed and changed without touching the step's code.
+// The prompt for the use-case step, kept apart from the step's code so the
+// wording is easy to review and change.
 // All wording here is original to this project.
 
 import type { Pyramid } from "@/lib/pyramid";
@@ -17,9 +17,9 @@ Each tool must be:
 Write plainly for a sales rep. No jargon, no hype.`;
 
 export function proposeUseCasesPrompt(companyName: string, pyramid: Pyramid) {
-  // Decision: send the pyramid, not the raw web sources. The pyramid already
-  // distills the research, so the prompt is smaller, which is faster and cheaper.
-  // Rejected: sending the sources too, for a little more grounding at more cost.
+  // Decision: send the pyramid, not the raw sources. It already distills the
+  // research, so the prompt is smaller, faster and cheaper.
+  // Rejected: sending the sources too (a little more grounding, more cost).
   const list = (items: Pyramid["objectives"]) =>
     items.map((item, index) => `${index + 1}. ${item.title}: ${item.detail}`).join("\n");
 

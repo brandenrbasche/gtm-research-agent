@@ -4,20 +4,17 @@
 import type { Pyramid } from "./pyramid";
 import type { UseCase } from "./use-cases";
 
-// Written by a step into the run's durable stream.
-// One write = one chunk = one position, which is what `startIndex` counts
-// when the browser reconnects.
+// Written by a step to the run's stream. One write is one position, which is
+// what `startIndex` counts when the browser reconnects.
 export type StepEvent = {
   type: "step";
   step: string; // the step function's name, e.g. "searchWeb"
-  // "progress" is a heartbeat from a long step (the coding agent): the step is
-  // still running, and `note` says how it's going. It is not a new attempt.
+  // "progress" is a heartbeat from a long step (the coding agent), not a new attempt.
   status: "started" | "progress" | "finished";
   ms?: number; // how long the step took; only on "finished"
   note?: string; // on "progress", e.g. "still building · 2m 15s"
   companyName?: string; // on searchWeb's start, so the page has a title before anything is saved
-  // What the step found, for the rep to see. Each step that has something to
-  // show adds its own named field here, so the page knows how to draw it.
+  // What the step found, for the rep. Each step adds its own named field.
   sources?: Source[]; // from searchWeb
   pyramid?: Pyramid; // from buildPyramid
   useCases?: UseCase[]; // from proposeUseCases
@@ -48,9 +45,9 @@ export type ModelCallInfo = {
   failedModels: string[]; // models tried first that failed; empty if the primary answered
 };
 
-// Added by the stream route after the durable stream closes, so the browser
-// can tell "the run is over" apart from "the connection dropped".
-// It is NOT stored in the run, so it does not count toward `startIndex`.
+// Added by the stream route after the stream closes, so the browser can tell
+// "run over" from "connection dropped". Not stored in the run, so it doesn't
+// count toward `startIndex`.
 export type RunEndedEvent = {
   type: "run-ended";
   status: string; // the run's final status: "completed", "failed" or "cancelled"

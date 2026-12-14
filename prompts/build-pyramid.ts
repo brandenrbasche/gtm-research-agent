@@ -1,5 +1,5 @@
-// The prompt for the Value Pyramid step. Kept in its own file so the wording
-// can be reviewed and changed without touching the step's code.
+// The prompt for the value pyramid step, kept apart from the step's code so
+// the wording is easy to review and change.
 // All wording here is original to this project.
 
 import type { Finding } from "@/lib/tavily";

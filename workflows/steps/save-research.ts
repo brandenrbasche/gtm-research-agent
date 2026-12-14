@@ -1,10 +1,8 @@
-// Saves the run's results to Postgres, so they outlive Workflow's own copy.
-// The SQL lives in lib/research-runs.ts; these are the durable steps around it.
-// A failed write throws, and Workflow retries the step like any other.
+// Saves the run to Postgres so it outlives Workflow's copy. A failed write
+// throws and Workflow retries the step. The SQL is in lib/research-runs.ts.
 //
-// Decision: these steps don't report progress to the run page.
-// Rejected: showing "saving" rows next to the research steps. Saving is
-// bookkeeping, and a few-millisecond row would only add noise for the rep.
+// Decision: no progress rows for saving. Rejected: "saving" rows on the run
+// page, which are bookkeeping and only add noise for the rep.
 
 import { updateRunEnd, upsertResearchRun } from "@/lib/research-runs";
 import type { ProvisionedApp } from "@/lib/progress-events";

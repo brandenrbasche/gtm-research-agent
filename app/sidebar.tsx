@@ -1,9 +1,7 @@
-// The left sidebar, on every page: the app's name, a way to start new
-// research, and the recent runs.
+// The left sidebar on every page: the app's name, new research, and recent runs.
 //
-// Rendering: the frame is static, so it's part of the page shell that shows
-// instantly. Only the list inside <Suspense> waits for the database, and a
-// skeleton holds its place until it streams in.
+// The frame is static, so it's part of the instant shell. Only the list inside
+// <Suspense> waits for the database, with a skeleton in its place.
 
 import Link from "next/link";
 import { Suspense } from "react";

@@ -1,20 +1,19 @@
 // Checks the AI's output on a fixed set of companies. Run with: npm run eval
 //
-// For each company in evals/rubric.ts it runs the same research the app runs
-// (same search, prompts, schemas and clean-up functions), once per model in
-// the fallback chain. Then a grader model answers the rubric's questions, and
-// the results are written to evals/results.md (summary) and
-// evals/results.json (every output and every reason).
+// For each company in evals/rubric.ts, runs the same research as the app
+// (search, prompts, schemas, clean-up), once per model in the fallback chain.
+// A grader model then answers the rubric's questions. Results go to
+// evals/results.md (summary) and evals/results.json (every output and reason).
 //
 // Decision: run outside the workflow, calling the shared functions directly.
-// Rejected: starting real runs through the app, which can't switch models per
-// run, fills the database with test rows and leaves runs waiting for a pick.
+// Rejected: real runs through the app, which can't switch models per run,
+// fill the database and leave runs waiting for a pick.
 //
-// Decision: every model gets the same web sources for a company, so a
-// difference in the results comes from the model, not the search.
+// Decision: every model gets the same web sources for a company, so
+// differences come from the model, not the search.
 //
-// No retries here: an error is recorded as one failed attempt. In the app,
-// Workflow would retry the step.
+// No retries: an error counts as one failed attempt (in the app, Workflow
+// would retry the step).
 //
 // Needs TAVILY_API_KEY and AI_GATEWAY_API_KEY in .env.local. Costs a few dollars.
 

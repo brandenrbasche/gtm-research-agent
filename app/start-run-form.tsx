@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
-// Canned examples, so someone trying the demo can start with one click.
-// Three of the companies the AI output is validated against (evals/rubric.ts).
+// Canned examples, so a reviewer can start with one click. All three are in
+// the eval set (evals/rubric.ts).
 const EXAMPLES = ["Figma", "Maersk", "Sweetgreen"];
 
 export function StartRunForm() {
@@ -17,11 +17,10 @@ export function StartRunForm() {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 
-  // Decision: reset the form when the page is hidden. With Cache Components,
-  // Next.js keeps the home page in memory after we navigate to the run, so
-  // without this, "New research" brings back a disabled box and a spinner.
-  // Rejected: resetting with `bfcacheId`, which resets the whole page; this
-  // form is the only state here that must not come back.
+  // Decision: reset the form when the page is hidden. Next.js keeps the home
+  // page in memory after navigating to a run, so without this, "New research"
+  // brings back a disabled box and a spinner. Rejected: `bfcacheId`, which
+  // resets the whole page; this form is the only state that must not come back.
   // Doc: node_modules/next/dist/docs/app/guides/preserving-ui-state.md
   useLayoutEffect(() => {
     return () => {

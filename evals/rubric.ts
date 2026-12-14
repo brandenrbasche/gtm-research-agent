@@ -1,6 +1,5 @@
-// What "good" means for the AI's output: the fixed test set, the questions a
-// grader model answers about each run, and the grader's prompts.
-// The script that runs it all is evals/run-eval.mts (npm run eval).
+// What "good" means for the AI's output: the test set, the questions the
+// grader answers, and the grader's prompts. Run by evals/run-eval.mts.
 // All company picks and wording here are original to this project.
 
 import { z } from "zod";
@@ -22,12 +21,11 @@ export const TEST_COMPANIES: TestCompany[] = [
   { name: "!@#$!@#$!ADFASDFAD", kind: "not-real", why: "Gibberish: what happens with obvious junk input?" },
 ];
 
-// Decision: the grader is a stronger model that is not in the app's fallback
-// chain, so no model grades its own work. The chain already covers all three
-// big vendors, so the grader shares a vendor with one author whichever we pick.
-// Rejected: grading with the chain's primary model (cheaper, but it would mark
-// its own homework); and anthropic/claude-opus-5.5, which AI Gateway
-// rate-limited on this account (429) after ten gradings in our first run.
+// Decision: the grader is a stronger model outside the fallback chain, so no
+// model grades its own work. (The chain covers all three big vendors, so the
+// grader shares a vendor with one author either way.)
+// Rejected: the chain's primary (cheaper, but it would mark its own homework);
+// claude-opus-5.5, which AI Gateway rate-limited on this account (429).
 export const GRADER_MODEL = "openai/gpt-5.5";
 
 // Decision: pass or fail with a one-line reason. Rejected: 1-to-5 scores,

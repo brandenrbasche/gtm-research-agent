@@ -1,7 +1,6 @@
-// The right-hand panel: every step of the run with how long it took, which
-// model answered, which provider served it and what it cost, plus retries
-// and model fallbacks when they happen. The rep's view is the main column;
-// this is the view for whoever runs the system.
+// The right-hand panel: every step with its time, model, provider and cost,
+// plus retries and fallbacks. The main column is the rep's view; this one is
+// for whoever runs the system.
 
 import { CheckIcon, XIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";

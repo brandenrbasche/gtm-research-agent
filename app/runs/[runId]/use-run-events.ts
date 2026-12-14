@@ -3,10 +3,9 @@
 // Follows one run's progress stream and returns its events as they arrive.
 //
 // Reconnecting: we count the step events received. If the connection ends
-// before the "run-ended" line arrives (network drop, function time limit,
-// a deploy), we ask again starting from that count, so nothing is missed or
-// shown twice. A page refresh simply starts again from 0 and replays the
-// whole run from the durable stream.
+// before the "run-ended" line (network drop, time limit, deploy), we ask again
+// from that count, so nothing is missed or shown twice. A refresh starts from 0
+// and replays the whole run.
 
 import { useEffect, useState } from "react";
 import type { StepEvent, StreamLine } from "@/lib/progress-events";

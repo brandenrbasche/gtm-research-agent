@@ -1,7 +1,6 @@
-// The shape of a Value Pyramid: our read of the business from the boardroom
-// down to the capabilities it needs. The model must answer in exactly this
-// shape; the AI SDK checks its answer against this schema.
-// The .describe() text is sent to the model as guidance for each field.
+// The shape of a value pyramid, from the boardroom down to the capabilities the
+// business needs. The AI SDK checks the model's answer against it, and each
+// .describe() is sent to the model as guidance for that field.
 
 import { z } from "zod";
 
@@ -11,7 +10,7 @@ const pyramidItem = z.object({
   title: z.string().describe("A short label, 2 to 6 words"),
   detail: z.string().describe("One or two plain sentences explaining it for this company"),
   // Decision: every item cites its sources. Rejected: uncited output, which is
-  // a smaller schema but harder for the rep to trust or check.
+  // harder for the rep to trust or check.
   sourceUrls: z
     .array(z.string())
     .describe(

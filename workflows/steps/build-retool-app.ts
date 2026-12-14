@@ -1,11 +1,9 @@
-// Step 4 of the run: build a real Retool app for the picked use case, in a
-// Vercel Sandbox. Split into steps so a failure only retries the part that
-// failed, and the rep sees each part on the run page.
-// The order and the fallback live in workflows/provision-app.ts; the Retool
-// CLI commands live in lib/retool-sandbox.ts.
+// Step 4's parts. Each is its own step, so a failure only retries that part
+// and the rep sees each part on the run page. The order and fallback are in
+// ../provision-app.ts; the Retool CLI commands are in lib/retool-sandbox.ts.
 //
-// The Sandbox object is passed from step to step: @vercel/sandbox supports
-// Workflow serialization, so the next step reconnects to the same sandbox.
+// The Sandbox object can be passed between steps: the next step reconnects to
+// the same sandbox.
 // Doc: node_modules/workflow/docs/cookbook/integrations/sandbox.mdx
 
 import type { Sandbox } from "@vercel/sandbox";
@@ -20,13 +18,12 @@ import {
 } from "@/lib/retool-sandbox";
 import { reportProgress } from "../report-progress";
 
-// Starts a sandbox with the Retool CLI and logs it in to Retool.
+// Starts a sandbox with the Retool CLI and logs in to Retool.
 export async function startSandbox(pickedUseCaseIndex: number): Promise<Sandbox> {
   "use step";
 
   const startedAt = Date.now();
-  // The started event carries the pick, so every open page shows which card
-  // was chosen, including a second tab or a page reloaded after the pick.
+  // The pick rides on this event, so every open tab shows which card was chosen.
   await reportProgress({ step: "startSandbox", status: "started", pickedUseCaseIndex });
 
   const sandbox = await createRetoolSandbox();
@@ -50,17 +47,16 @@ export async function createApp(sandbox: Sandbox, name: string): Promise<void> {
   await createRetoolApp(sandbox, name);
   await reportProgress({ step: "createApp", status: "finished", ms: Date.now() - startedAt });
 }
-// Decision: no retries. Every `retool apps init` creates a new app in Retool,
-// so a retry would leave a half-made app behind. A failure goes straight to
-// the mock fallback instead.
-// Rejected: the default 3 retries, which could leave up to 3 orphaned apps.
+// Decision: no retries. Each `retool apps init` creates a new app, so a retry
+// would leave a half-made one behind; a failure goes to the mock fallback.
+// Rejected: the default 3 retries (up to 3 orphaned apps).
 createApp.maxRetries = 0;
 
-// The coding agent's progress shows as one row, "codingAgent", fed by
-// startAgent and then by every checkAgent.
+// The coding agent shows as one row on the run page, fed by startAgent and
+// then by each checkAgent.
 
-// Starts the coding agent in the background and returns its command ID and
-// start time. It doesn't wait: a build takes minutes.
+// Starts the coding agent in the background and returns right away: a build
+// takes minutes.
 export async function startAgent(sandbox: Sandbox, prompt: string) {
   "use step";
 
@@ -68,14 +64,11 @@ export async function startAgent(sandbox: Sandbox, prompt: string) {
   const cmdId = await startCodingAgent(sandbox, prompt);
   return { cmdId, startedAt: Date.now() };
 }
-// Decision: no retries, for the same reason as createApp: a retry could start
-// a second agent editing the same files. A failure goes to the mock fallback.
+// No retries either: a retry could start a second agent on the same files.
 startAgent.maxRetries = 0;
 
-// Checks on the agent once (a look of a few seconds). Returns true when it finished.
-// If a deploy or crash happens mid-build, the next check simply reconnects to
-// the same command by its ID; nothing is lost.
-// Normal retries: looking at a command is safe to repeat.
+// Checks the agent once and returns true when it's done. Safe to retry. After
+// a deploy or crash, the next check reconnects to the same command by its ID.
 export async function checkAgent(sandbox: Sandbox, cmdId: string, startedAt: number): Promise<boolean> {
   "use step";
 
@@ -90,8 +83,7 @@ export async function checkAgent(sandbox: Sandbox, cmdId: string, startedAt: num
     step: "codingAgent",
     status: "finished",
     ms,
-    // Shown with the model line, like the other model steps. The cost is the
-    // agent's own total for the build, as Claude Code reports it.
+    // The cost is the agent's own total for the build, as Claude Code reports it.
     modelCall: { model: result.model, provider: "AI Gateway (Claude Code)", cost: result.costUsd, ms, failedModels: [] },
   });
   return true;
@@ -102,9 +94,8 @@ function formatElapsed(ms: number) {
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
 }
 
-// Pushes and publishes the app. Returns the live link.
-// Normal retries: pushing again just adds a commit, and publishing again
-// publishes the same app under the same identifier.
+// Pushes and publishes the app, and returns its link. Safe to retry: a second
+// push adds a commit, and publishing again republishes the same app.
 export async function publishApp(sandbox: Sandbox, identifier: string): Promise<ProvisionedApp> {
   "use step";
 

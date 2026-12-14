@@ -1,11 +1,9 @@
-// Creates the database tables from db/schema.sql. Run with: npm run db:migrate
+// Creates the tables from db/schema.sql. Run with: npm run db:migrate
+// Local and deployed environments share one Neon database, so running this
+// once locally sets up production too.
 //
-// Local and deployed environments share one Neon database (no preview
-// branches), so running this once locally sets up production too.
-//
-// Decision: a plain SQL file run by this short script.
-// Rejected: an ORM with migrations (e.g. Drizzle). For two tables it adds a
-// tool to learn and explain, and the SQL is easier to read on its own.
+// Decision: a plain SQL file run by this short script. Rejected: an ORM with
+// migrations (e.g. Drizzle), one more tool to learn and explain for two tables.
 
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";

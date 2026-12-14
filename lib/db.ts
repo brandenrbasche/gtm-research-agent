@@ -1,8 +1,8 @@
 // The one place the app connects to Postgres (Neon).
 //
-// Decision: Neon's HTTP driver, `neon()`, which sends each query as one fetch.
-// Rejected: a connection Pool over WebSockets, which we'd only need for
-// interactive transactions; every query here is a single statement.
+// Decision: Neon's HTTP driver, which sends each query as one fetch.
+// Rejected: a WebSocket Pool, only needed for interactive transactions; every
+// query here is one statement.
 // Doc: node_modules/@neondatabase/serverless/README.md ("Use it", "Sessions, transactions")
 
 import { neon } from "@neondatabase/serverless";

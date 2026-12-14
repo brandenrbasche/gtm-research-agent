@@ -1,14 +1,11 @@
 "use client";
 
 // Stops a run before its build starts (see app/api/runs/[runId]/cancel/route.ts).
+// On success it does nothing else: the route closes the stream, so every open
+// tab gets the "run-ended" line, shows "Cancelled" and drops this button.
 //
-// On success it does nothing else: the route closes the run's stream, so the
-// page gets the "run-ended" line like any other ending, shows "Cancelled" and
-// removes this button. Every open tab updates the same way.
-//
-// Decision: no "Are you sure?" step. Redoing the research takes about 30
-// seconds and a few cents. Rejected: a confirm dialog, one more click and
-// component for little protection.
+// Decision: no "Are you sure?". Redoing research takes about 30 seconds and a
+// few cents. Rejected: a confirm dialog (one more click and component).
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";

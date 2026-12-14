@@ -35,8 +35,8 @@ export function PyramidView({ pyramid, sources }: { pyramid: Pyramid; sources: S
                     key={item.title}
                     item={item}
                     numbers={numbers}
-                    // Capabilities are numbered so each use case card can point
-                    // back to its own ("Capability 2"). Use case N serves capability N.
+                    // Numbered so each use case card can point back to its
+                    // capability ("Capability 2"). Use case N serves capability N.
                     position={layer.key === "capabilities" ? itemIndex + 1 : undefined}
                   />
                 ))}

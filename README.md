@@ -1,6 +1,6 @@
 # Retool GTM Demo App Generator
 
-At Retool, I built an internal app that helps BDRs and AEs (many of them non-technical) generate high-quality Retool demo apps tailored to their accounts. It runs research on the account, ties what it finds to the company's goals, suggests use cases the prospect is likely to care about, and then builds the one the rep selects via Retool MCP. It works in production today, but its architecture runs into a few problems:
+At Retool, I built an internal app that helps BDRs and AEs (many of them non-technical) generate high-quality Retool demo apps tailored to their accounts. It runs research on the account, ties what it finds to the company's goals, suggests use cases the prospect is likely to care about, and then builds the use case the rep selects via Retool MCP. It works in production today, but its architecture runs into a few problems:
 
 - **Account research alone takes about 90 seconds,** and generating the app with Retool MCP takes longer.
 - **It has to fit inside a 60-second function limit.** I had to split work into separate stages to stay within it, but runs still time out intermittently.

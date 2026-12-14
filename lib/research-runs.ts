@@ -1,10 +1,10 @@
-// Saved research runs: the SQL for the research_runs table (see db/schema.sql).
+// The SQL for saved runs (tables in db/schema.sql).
 //
 // Why Postgres at all: Workflow keeps a finished run's data for only a day on
 // Hobby (7 on Pro). This table keeps the result, so a run's page keeps working.
 //
-// JSON values are passed as strings and cast with ::jsonb. Passing a JS array
-// directly would make the driver send a Postgres array, not JSON.
+// JSON values are sent as strings and cast with ::jsonb. A JS array sent as-is
+// would become a Postgres array, not JSON.
 
 import { db } from "./db";
 import type { ModelCallInfo, ProvisionedApp, Source } from "./progress-events";
@@ -44,10 +44,8 @@ export type SavedStep = {
 
 export type RecentRun = Pick<SavedRun, "runId" | "companyName" | "status" | "createdAt">;
 
-// One saved run, or null if this run was never saved (still in progress,
-// failed before the use cases, or started before saving existed).
-// Its steps come from run_steps in the same query, as one JSON list.
-// The driver turns jsonb columns back into objects and timestamps into Dates.
+// One saved run with its steps (from run_steps, in the same query), or null if
+// it was never saved: still running, or failed before the use cases.
 export async function getResearchRun(runId: string): Promise<SavedRun | null> {
   const rows = await db()`
     SELECT
@@ -92,9 +90,8 @@ export async function listRecentRuns(limit = 10): Promise<RecentRun[]> {
   return rows as RecentRun[];
 }
 
-// Called once the four use cases exist, while the run waits for a pick.
-// An upsert, so if Workflow retries the step after a write that did succeed,
-// it overwrites the same row instead of failing on a duplicate run ID.
+// Called once the use cases exist. An upsert, so a retried step overwrites the
+// same row instead of failing on a duplicate run ID.
 export async function upsertResearchRun(run: {
   runId: string;
   companyName: string;
@@ -121,8 +118,8 @@ export async function upsertResearchRun(run: {
   `;
 }
 
-// Called when the run ends: with the built app, or with nulls if the pick
-// timed out. Setting the same values twice is harmless, so retries are safe.
+// Called when the run ends: with the built app, or nulls if the pick timed out.
+// Safe to repeat.
 export async function updateRunEnd(
   runId: string,
   pickedIndex: number | null,
@@ -139,8 +136,8 @@ export async function updateRunEnd(
   `;
 }
 
-// Called by the cancel route. A run cancelled before its research was saved
-// has no row, so this changes nothing for it.
+// Called by the cancel route. A run cancelled before it was saved has no row,
+// so nothing changes.
 export async function markRunCancelled(runId: string) {
   await db()`
     UPDATE research_runs SET status = 'cancelled', updated_at = now()
@@ -148,8 +145,7 @@ export async function markRunCancelled(runId: string) {
   `;
 }
 
-// Called by each step as it finishes. An upsert, so a step that finishes a
-// second time (Workflow retried it after it reported) keeps its latest row.
+// Called as each step finishes. An upsert, so a retried step keeps its latest row.
 export async function recordFinishedStep(step: {
   runId: string;
   step: string;

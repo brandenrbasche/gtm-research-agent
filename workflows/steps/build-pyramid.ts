@@ -1,9 +1,6 @@
-// Step 2 of the run: one model call turns the company's web sources into
-// a Value Pyramid. This is the first call through AI Gateway.
-//
-// Retries: if the call fails (provider error, timeout, or an answer that
-// doesn't match the schema), the step throws and Workflow retries it.
-// The run page shows that as a second attempt.
+// Step 2: one model call turns the web sources into a value pyramid.
+// If the call fails (provider error, timeout, or an answer that doesn't match
+// the schema), Workflow retries the step and the run page shows the retry.
 
 import { callModel } from "@/lib/call-model";
 import { keepOnlyRealSources, pyramidSchema, type Pyramid } from "@/lib/pyramid";

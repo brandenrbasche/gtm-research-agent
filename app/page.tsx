@@ -1,6 +1,5 @@
-// The home page: start research on a company. Nothing here needs the server
-// at request time, so it's part of the static shell that shows instantly; the
-// form is the only interactive part.
+// The home page: start research on a company. Nothing here needs the server at
+// request time, so it's all static shell; the form is the only interactive part.
 
 import { StartRunForm } from "./start-run-form";
 

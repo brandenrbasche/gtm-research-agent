@@ -1,19 +1,18 @@
-// Which models every model call uses, in fallback order.
+// The models every call uses, in fallback order.
 //
-// Decision: the order is configuration, read from the MODEL_CHAIN environment
-// variable, so routing changes with a redeploy and no code change.
-// Rejected: a constant in code only (needs a code change), and an AI Gateway
-// virtual model (dashboard configuration we haven't researched yet).
+// Decision: the order is config (MODEL_CHAIN), so routing changes with a
+// redeploy, not a code change. Rejected: a constant in code; an AI Gateway
+// virtual model (dashboard config we haven't researched).
 //
-// MODEL_CHAIN is comma-separated: the first model is the primary, the rest are
-// fallbacks AI Gateway tries in order if the one before it fails.
+// MODEL_CHAIN is comma-separated: the primary first, then the fallbacks AI
+// Gateway tries in order.
 // Example: MODEL_CHAIN="anthropic/claude-sonnet-5.5,openai/gpt-5.4-mini"
 
 // Decision: mid-tier models, a different provider at each level, so one
-// provider's outage doesn't take down the whole chain. Speed for the rep
-// matters more here than deep reasoning.
-// Rejected: anthropic/claude-haiku-5.5 as primary; faster and cheaper, kept as
-// an option if we need more speed.
+// provider's outage can't take down the chain. Speed matters more here than
+// deep reasoning.
+// Rejected: claude-haiku-5.5 as primary (faster and cheaper; an option if we
+// need more speed).
 const DEFAULT_MODEL_CHAIN = [
   "anthropic/claude-sonnet-5.5",
   "google/gemini-3.5-flash",

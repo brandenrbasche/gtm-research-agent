@@ -31,9 +31,8 @@ export function BuildSection({ state }: { state: RunState }) {
   );
 }
 
-// One build step: not started yet (no row), running, finished or stopped.
-// A live app means every step finished, even for runs saved before step
-// timings were recorded, which have no rows.
+// One build step: not started (no row), running, finished or stopped. A live
+// app means every step finished, even for older runs saved without step rows.
 function BuildStep({ label, row, appLive }: { label: string; row?: ActivityRow; appLive: boolean }) {
   const finished = row?.status === "finished" || (appLive && !row);
 

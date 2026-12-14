@@ -1,6 +1,5 @@
-// The fallback for step 4: if the real Retool build fails, the rep still gets
-// a link (a placeholder) and the reason the real build failed, instead of a
-// run that ends with nothing.
+// If the real Retool build fails, the rep still gets a placeholder link and
+// the reason, instead of a run that ends with nothing.
 
 import type { ProvisionedApp } from "@/lib/progress-events";
 import { reportProgress } from "../report-progress";
