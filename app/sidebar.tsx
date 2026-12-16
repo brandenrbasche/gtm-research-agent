@@ -13,8 +13,8 @@ export function Sidebar() {
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-surface md:flex">
       <div className="flex h-12 shrink-0 items-center px-4">
-        <Link href="/" className="font-semibold">
-          GTM Research
+        <Link href="/" className="text-title font-semibold">
+          Retool GTM Demo Generator
         </Link>
       </div>
       {/* The main action, so it's the one button in the sidebar. */}
