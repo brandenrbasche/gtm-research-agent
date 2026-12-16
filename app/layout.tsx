@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GTM Account Research",
+  title: "Retool GTM Demo Generator",
   description: "Research a company, get internal-tool use cases, and build one as a Retool app.",
 };
 
@@ -31,8 +31,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Small screens have no sidebar, so this bar is the way back home. */}
           <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4 md:hidden">
-            <Link href="/" className="font-semibold">
-              GTM Research
+            <Link href="/" className="text-title font-semibold">
+              Retool GTM Demo Generator
             </Link>
             <Link href="/" className={buttonStyles("secondary")}>
               <PlusIcon className="size-3.5" />
