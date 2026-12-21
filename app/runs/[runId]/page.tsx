@@ -18,6 +18,7 @@
 import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { evalSummary } from "@/lib/eval-summary";
 import { getResearchRun, type RunStatus } from "@/lib/research-runs";
 import { RunView } from "./run-view";
 
@@ -50,7 +51,7 @@ export default function RunPage({ params }: PageProps<"/runs/[runId]">) {
 async function RunContent({ runId }: { runId: string }) {
   const saved = await getSavedRunOrNull(runId);
   const over = saved && saved.status !== "waiting-for-pick" ? saved : null;
-  return <RunView key={runId} runId={runId} saved={over} />;
+  return <RunView key={runId} runId={runId} saved={over} evals={evalSummary()} />;
 }
 
 const FINISHED: RunStatus[] = ["built", "expired", "cancelled"];

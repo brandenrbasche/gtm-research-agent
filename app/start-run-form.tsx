@@ -6,6 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/error-message";
 
 // Canned examples, so a reviewer can start with one click. All three are in
 // the eval set (evals/rubric.ts).
@@ -39,13 +40,12 @@ export function StartRunForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ companyName: name }),
     });
-    const body = await response.json();
-
     if (!response.ok) {
-      setError(body.error ?? "Could not start the run");
+      setError(await errorMessage(response, "Could not start the run"));
       setStarting(false);
       return;
     }
+    const body = await response.json();
     router.push(`/runs/${body.runId}`);
   }
 

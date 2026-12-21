@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Banner } from "@/components/ui/banner";
 import { buttonStyles } from "@/components/ui/button";
+import type { EvalScore } from "@/lib/eval-summary";
 import type { SavedRun } from "@/lib/research-runs";
 import { averageSearchScore, WEAK_SEARCH_SCORE } from "@/lib/search-quality";
 import { ActivityPanel } from "./activity-panel";
@@ -20,10 +21,13 @@ import { CancelButton } from "./cancel-button";
 import { ResearchSection } from "./research-section";
 import { RunHeader } from "./run-header";
 import { stateFromEvents, stateFromSaved } from "./run-state";
+import { UnderTheHood } from "./under-the-hood";
 import { UseCaseList, UseCaseListSkeleton } from "./use-case-list";
 import { useRunEvents } from "./use-run-events";
 
-export function RunView({ runId, saved }: { runId: string; saved: SavedRun | null }) {
+type Props = { runId: string; saved: SavedRun | null; evals: EvalScore[] };
+
+export function RunView({ runId, saved, evals }: Props) {
   const router = useRouter();
   const live = useRunEvents(runId, saved === null);
   // Decision: draw from the stream only while there's no saved row yet, or when
@@ -68,6 +72,7 @@ export function RunView({ runId, saved }: { runId: string; saved: SavedRun | nul
         <div className="mx-auto flex max-w-3xl flex-col gap-8">
           <RunHeader state={state} action={canCancel && <CancelButton runId={runId} />} />
           <AppResult state={state} />
+          <UnderTheHood state={state} evals={evals} />
           {searchScore !== null && searchScore < WEAK_SEARCH_SCORE && (
             <Banner tone="warn" title="Little was found about this company">
               The web results{state.companyName && ` for “${state.companyName}”`} don’t match it well, so the
