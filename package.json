@@ -10,6 +10,7 @@
     "db:migrate": "node --env-file=.env.local db/migrate.mts",
     "sandbox:smoke": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sandbox-smoke.mts",
     "sandbox:snapshot": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-sandbox-snapshot.mts",
+    "screenshots:backfill": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backfill-screenshots.mts",
     "eval": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON evals/run-eval.mts"
   },
   "dependencies": {

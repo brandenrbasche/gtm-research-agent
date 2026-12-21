@@ -131,6 +131,23 @@ export async function createRetoolApp(sandbox: Sandbox, name: string) {
   await runInSandbox(sandbox, "check the app", RETOOL, ["check", "--json"], { cwd: APP_DIR });
 }
 
+// Opens an app that's already in Retool, by its ID, and installs its packages.
+// Used by scripts/backfill-screenshots.mts.
+//
+// Decision: open the app's own branch (the newest, if there are several).
+// Rejected: `retool clone` without --branch, which adds a new branch in Retool.
+export async function openRetoolApp(sandbox: Sandbox, appId: string) {
+  const output = await runInSandbox(sandbox, "find the app's branch", RETOOL, ["branch", "--app", appId, "--json"]);
+  const branches = readJson<{ branchName: string; updatedAt: string }[]>(output, "find the app's branch");
+  const [newest] = branches.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (!newest) throw new Error("the app has no branch in Retool");
+
+  await runInSandbox(sandbox, "open the app", RETOOL, [
+    "clone", appId, "--branch", newest.branchName, "--dir", APP_DIR,
+  ]);
+  await runInSandbox(sandbox, "install the app's packages", "pnpm", ["install"], { cwd: APP_DIR });
+}
+
 // Starts the coding agent in the background and returns its command ID. The
 // workflow checks on it with checkCodingAgent instead of waiting here.
 //
