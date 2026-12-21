@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 import { withWorkflow } from "workflow/next";
 
+// Our public Blob store's address, e.g. "abc123.public.blob.vercel-storage.com".
+const blobStoreId = process.env.BLOB_STORE_ID?.replace("store_", "").toLowerCase();
+
 const nextConfig: NextConfig = {
+  // The images next/image may resize: only screenshots in our own Blob store.
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: `${blobStoreId}.public.blob.vercel-storage.com`, pathname: "/screenshots/**" },
+    ],
+  },
   // Cache Components: each page is a static shell served straight away, with
   // the dynamic parts (inside <Suspense>) streamed in at request time.
   cacheComponents: true,

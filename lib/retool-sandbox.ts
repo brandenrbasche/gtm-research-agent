@@ -4,7 +4,7 @@
 // understand the "@/" alias.
 //
 // Docs: node_modules/@vercel/sandbox/README.md, https://vercel.com/docs/sandbox/sdk/javascript,
-// https://docs.retool.com/build/apps/reference/cli
+// https://docs.retool.com/build/apps/reference/cli, https://playwright.dev/docs/browsers
 
 import { Sandbox } from "@vercel/sandbox";
 
@@ -27,6 +27,15 @@ const TIMEOUT_MS = 30 * 60 * 1000;
 const AGENT_MODEL = "anthropic/claude-sonnet-5.5";
 const AGENT_TIMEOUT_MS = 20 * 60 * 1000; // Sandbox kills the agent after this
 const AGENT_MAX_TURNS = "50"; // caps how much one build can spend
+
+// The screenshot of the built app. Playwright is pinned because each version
+// only works with the exact Chromium it installed.
+const PLAYWRIGHT = "playwright@1.66.1";
+const VITE = "./frontend/node_modules/.bin/vite"; // comes with every Retool app
+const PREVIEW_DIR = "/tmp/app-preview"; // outside APP_DIR, so it's never pushed to Retool
+const PREVIEW_PORT = "4173";
+const PREVIEW_URL = `http://localhost:${PREVIEW_PORT}`;
+const SCREENSHOT_PATH = "/tmp/app-screenshot.png";
 
 // Creates a sandbox with the Retool CLI and Claude Code ready to use.
 //
@@ -73,6 +82,21 @@ export async function installTools(sandbox: Sandbox) {
   await runInSandbox(sandbox, "install Claude Code", "npm", ["install", "-g", "@anthropic-ai/claude-code"]);
   await runInSandbox(sandbox, "install Retool's skill", RETOOL, [
     "skill", "install", "retool-ready", "--agent", "claude-code",
+  ]);
+}
+
+// The headless browser that takes the screenshot, baked into the snapshot.
+//
+// Decision: separate from installTools. Without a snapshot, a build skips the
+// browser and ends with no screenshot. Rejected: installing it there too, which
+// slows that build down and lets a browser problem stop the app being built.
+//
+// --with-deps adds the Linux libraries Chromium needs (it runs sudo apt-get).
+// --only-shell skips the full desktop browser; headless is all we use.
+export async function installBrowser(sandbox: Sandbox) {
+  await runInSandbox(sandbox, "install Playwright", "pnpm", ["add", "-g", PLAYWRIGHT]);
+  await runInSandbox(sandbox, "install Chromium", "playwright", [
+    "install", "--with-deps", "--only-shell", "chromium",
   ]);
 }
 
@@ -193,6 +217,52 @@ export async function publishRetoolApp(sandbox: Sandbox, identifier: string) {
     { cwd: APP_DIR },
   );
   return readJson<{ publishedAppUrl: string }>(publish, "publish the app").publishedAppUrl;
+}
+
+// Takes a picture of the built app's first screen and returns it as a PNG.
+//
+// Decision: build and serve the app's code here, in the sandbox. A Retool app is
+// a normal Vite project and draws without Retool around it. Rejected: opening
+// the published app, which needs a browser logged in to Retool.
+//
+// Only works for apps that keep their data in the frontend, as our prompt asks:
+// backend functions run on Retool, so here their data would be missing.
+export async function screenshotApp(sandbox: Sandbox): Promise<Buffer> {
+  await runInSandbox(sandbox, "build the preview", VITE, ["build", "frontend", "--outDir", PREVIEW_DIR, "--emptyOutDir"], {
+    cwd: APP_DIR,
+  });
+
+  // Runs in the background until the sandbox stops, or we stop it below.
+  const server = await sandbox.runCommand({
+    cmd: VITE,
+    args: ["preview", "frontend", "--outDir", PREVIEW_DIR, "--port", PREVIEW_PORT, "--strictPort"],
+    cwd: APP_DIR,
+    detached: true,
+  });
+
+  try {
+    await runInSandbox(sandbox, "wait for the preview", "curl", [
+      "--silent", "--fail", "--output", "/dev/null",
+      "--retry", "10", "--retry-delay", "1", "--retry-connrefused",
+      PREVIEW_URL,
+    ]);
+    await runInSandbox(sandbox, "take the screenshot", "playwright", [
+      "screenshot",
+      "--viewport-size", "1440,900",
+      "--color-scheme", "light",
+      "--wait-for-selector", "#root > *", // fails if the app draws nothing, so we never save a blank page
+      "--wait-for-timeout", "2000", // lets fonts load and chart animations finish
+      "--timeout", "30000",
+      PREVIEW_URL,
+      SCREENSHOT_PATH,
+    ]);
+  } finally {
+    await server.kill().catch(() => {}); // the sandbox is thrown away anyway
+  }
+
+  const image = await sandbox.readFileToBuffer({ path: SCREENSHOT_PATH });
+  if (!image) throw new Error("the screenshot file is missing");
+  return image;
 }
 
 // Runs one command and returns its stdout. On failure, logs the full output and

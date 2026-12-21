@@ -14,6 +14,7 @@ import { buttonStyles } from "@/components/ui/button";
 import type { SavedRun } from "@/lib/research-runs";
 import { averageSearchScore, WEAK_SEARCH_SCORE } from "@/lib/search-quality";
 import { ActivityPanel } from "./activity-panel";
+import { AppResult, hasAppResult } from "./app-result";
 import { BuildSection } from "./build-section";
 import { CancelButton } from "./cancel-button";
 import { ResearchSection } from "./research-section";
@@ -43,14 +44,16 @@ export function RunView({ runId, saved }: { runId: string; saved: SavedRun | nul
     if (following && (picked || over)) router.refresh();
   }, [following, picked, over, router]);
 
-  // When a live run reaches a new stage, bring that stage into view.
+  // When a live run reaches a new stage, bring that stage into view. The app's
+  // preview can show a little before the run counts as ready.
+  const stageInView = hasAppResult(state) ? "ready" : state.stage;
   useEffect(() => {
     if (!following) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document
-      .getElementById(`stage-${state.stage}`)
+      .getElementById(`stage-${stageInView}`)
       ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-  }, [following, state.stage]);
+  }, [following, stageInView]);
 
   if (live.missing) return <MissingRun reason={live.missing} />;
 
@@ -64,6 +67,7 @@ export function RunView({ runId, saved }: { runId: string; saved: SavedRun | nul
       <div className="min-w-0 flex-1 px-6 py-8 sm:px-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-8">
           <RunHeader state={state} action={canCancel && <CancelButton runId={runId} />} />
+          <AppResult state={state} />
           {searchScore !== null && searchScore < WEAK_SEARCH_SCORE && (
             <Banner tone="warn" title="Little was found about this company">
               The web results{state.companyName && ` for “${state.companyName}”`} don’t match it well, so the

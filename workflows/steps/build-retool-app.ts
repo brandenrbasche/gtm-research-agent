@@ -6,6 +6,7 @@
 // the same sandbox.
 // Doc: node_modules/workflow/docs/cookbook/integrations/sandbox.mdx
 
+import { put } from "@vercel/blob";
 import type { Sandbox } from "@vercel/sandbox";
 import type { ProvisionedApp } from "@/lib/progress-events";
 import {
@@ -14,6 +15,7 @@ import {
   createRetoolSandbox,
   loginToRetool,
   publishRetoolApp,
+  screenshotApp,
   startCodingAgent,
 } from "@/lib/retool-sandbox";
 import { reportProgress } from "../report-progress";
@@ -93,6 +95,43 @@ function formatElapsed(ms: number) {
   const seconds = Math.round(ms / 1000);
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
 }
+
+// Takes a screenshot of the built app and returns its public link, so anyone can
+// see what was built: the app itself sits behind a Retool login.
+//
+// Decision: a failure returns null instead of failing the step. The screenshot
+// is a bonus, so the run carries on and the page shows only the link.
+//
+// Decision: a public Vercel Blob store, since run pages are open to anyone. The
+// upload happens here, not in the sandbox, so the sandbox gets no Blob access.
+// No key to manage: the SDK signs in with Vercel's OIDC token and BLOB_STORE_ID.
+// Doc: https://vercel.com/docs/vercel-blob/using-blob-sdk
+export async function captureScreenshot(sandbox: Sandbox, runId: string): Promise<string | null> {
+  "use step";
+
+  const startedAt = Date.now();
+  await reportProgress({ step: "captureScreenshot", status: "started" });
+  try {
+    const image = await screenshotApp(sandbox);
+    const { url } = await put(`screenshots/${runId}.png`, image, {
+      access: "public",
+      contentType: "image/png",
+      allowOverwrite: true, // one image per run, even if this step runs twice
+    });
+    await reportProgress({
+      step: "captureScreenshot",
+      status: "finished",
+      ms: Date.now() - startedAt,
+      screenshotUrl: url,
+    });
+    return url;
+  } catch (error) {
+    console.error("Couldn't take the app's screenshot:", error);
+    await reportProgress({ step: "captureScreenshot", status: "failed" });
+    return null;
+  }
+}
+captureScreenshot.maxRetries = 0;
 
 // Pushes and publishes the app, and returns its link. Safe to retry: a second
 // push adds a commit, and publishing again republishes the same app.

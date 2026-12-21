@@ -1,12 +1,9 @@
-// Stages 3 and 4, Build and Ready: the four build steps as a checklist that
-// fills in as the coding agent works, then the link to the app.
+// Stage 3, Build: the four build steps as a checklist that fills in as the
+// coding agent works. The finished app shows at the top, in app-result.tsx.
 
-import { Banner } from "@/components/ui/banner";
-import { buttonStyles } from "@/components/ui/button";
-import { ArrowUpRightIcon, CheckIcon, XIcon } from "@/components/ui/icons";
+import { CheckIcon, XIcon } from "@/components/ui/icons";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Spinner } from "@/components/ui/spinner";
-import type { ProvisionedApp } from "@/lib/progress-events";
 import { BUILD_STEPS, formatMs, STEP_LABELS, type ActivityRow, type RunState } from "./run-state";
 
 export function BuildSection({ state }: { state: RunState }) {
@@ -26,7 +23,6 @@ export function BuildSection({ state }: { state: RunState }) {
           />
         ))}
       </ol>
-      {state.app && <AppResult app={state.app} />}
     </section>
   );
 }
@@ -51,36 +47,5 @@ function BuildStep({ label, row, appLive }: { label: string; row?: ActivityRow; 
         {row?.status === "stopped" && "Stopped"}
       </span>
     </li>
-  );
-}
-
-// The payoff: the live Retool app, or, if the build failed, why, with the
-// placeholder link so it's never mistaken for the real thing.
-function AppResult({ app }: { app: ProvisionedApp }) {
-  if (app.mode === "mock") {
-    return (
-      <Banner id="stage-ready" tone="bad" title="The Retool build failed">
-        {app.fallbackReason ?? "Unknown error"}. This placeholder link stands in for the app:{" "}
-        <a href={app.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-          {app.url}
-        </a>
-      </Banner>
-    );
-  }
-
-  return (
-    <div
-      id="stage-ready"
-      className="flex scroll-mt-8 animate-enter items-center gap-4 rounded-panel border border-good/40 bg-good/10 p-4"
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-medium">Your Retool app is live</p>
-        <p className="truncate text-caption text-ink-soft">{app.url}</p>
-      </div>
-      <a href={app.url} target="_blank" rel="noreferrer" className={buttonStyles("primary")}>
-        Open in Retool
-        <ArrowUpRightIcon className="size-3.5" />
-      </a>
-    </div>
   );
 }
