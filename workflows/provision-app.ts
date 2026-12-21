@@ -1,5 +1,6 @@
 // Step 4: start a sandbox, create the Retool app, have the coding agent build
-// the use case, then publish. Falls back to a mock link if any part fails.
+// the use case, then publish it and take a screenshot. Falls back to a mock link
+// if any part but the screenshot fails.
 //
 // Not a step itself: it only orders steps, so it follows the workflow rules
 // (no I/O of its own).
@@ -9,7 +10,14 @@ import { sleep } from "workflow";
 import type { ProvisionedApp } from "@/lib/progress-events";
 import type { UseCase } from "@/lib/use-cases";
 import { buildRetoolAppPrompt } from "@/prompts/build-retool-app";
-import { checkAgent, createApp, publishApp, startAgent, startSandbox } from "./steps/build-retool-app";
+import {
+  captureScreenshot,
+  checkAgent,
+  createApp,
+  publishApp,
+  startAgent,
+  startSandbox,
+} from "./steps/build-retool-app";
 import { mockAppFallback } from "./steps/mock-app-fallback";
 
 export async function provisionApp(input: {
@@ -22,6 +30,8 @@ export async function provisionApp(input: {
   const identifier = appIdentifier(input.useCase.title, input.runId);
 
   let sandbox: Sandbox | undefined;
+  let app: ProvisionedApp;
+  let screenshot: Promise<string | null> = Promise.resolve(null);
   try {
     sandbox = await startSandbox(input.useCaseIndex);
     await createApp(sandbox, name);
@@ -36,19 +46,28 @@ export async function provisionApp(input: {
       await sleep("15s");
     }
 
-    return await publishApp(sandbox, identifier);
+    // Decision: take the screenshot while the app publishes. It only needs the
+    // finished code, so it's ready in seconds; publishing takes about a minute.
+    // Rejected: one after the other, which makes the rep wait for both.
+    screenshot = captureScreenshot(sandbox, input.runId).catch(() => null);
+    app = await publishApp(sandbox, identifier);
   } catch (error) {
     // Decision: a failed build falls back to a mock link with the reason.
     // Rejected: failing the run, which leaves the rep with no app and no reason.
     console.error("Retool build failed; using the mock app:", error);
-    return await mockAppFallback(identifier, readableReason(error));
-  } finally {
-    // Always stop the sandbox. If stopping fails, its own timeout stops it
-    // later, so don't fail the run over it.
-    if (sandbox) {
-      await sandbox.stop().catch((error: unknown) => console.error("Couldn't stop the sandbox:", error));
-    }
+    app = await mockAppFallback(identifier, readableReason(error));
   }
+
+  // The screenshot needs the sandbox, so wait for it before stopping. It's
+  // usually long done, and the page already shows the app as ready.
+  const screenshotUrl = await screenshot;
+
+  // If stopping fails, the sandbox's own timeout stops it later, so don't fail
+  // the run over it.
+  if (sandbox) {
+    await sandbox.stop().catch((error: unknown) => console.error("Couldn't stop the sandbox:", error));
+  }
+  return screenshotUrl ? { ...app, screenshotUrl } : app;
 }
 
 // Workflow wraps step errors as `Step "<id>" failed after N retries: <message>`.

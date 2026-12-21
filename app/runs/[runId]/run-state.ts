@@ -26,11 +26,13 @@ export const STEP_LABELS: Record<string, string> = {
   startSandbox: "Start sandbox",
   createApp: "Create app",
   codingAgent: "Coding agent",
+  captureScreenshot: "Screenshot",
   publishApp: "Publish",
   mockAppFallback: "Placeholder link",
 };
 
-// The steps of the Build stage, in order.
+// The steps of the Build stage, in order. The screenshot isn't one: the app is
+// ready without it, so it only shows in the preview and the activity panel.
 export const BUILD_STEPS = ["startSandbox", "createApp", "codingAgent", "publishApp"];
 
 export type ActivityRow = {
@@ -52,6 +54,7 @@ export type RunState = {
   useCases: UseCase[] | null;
   pickedIndex: number | null;
   app: ProvisionedApp | null;
+  screenshot: "none" | "loading" | { url: string }; // the picture of the built app
   activity: ActivityRow[]; // one row per step, in the order the steps started
   stage: Stage; // the furthest stage the run has reached
   outcome: Outcome;
@@ -61,7 +64,7 @@ export type RunState = {
 // status ("completed", "failed" or "cancelled"), or null while it's running.
 export function stateFromEvents(events: StepEvent[], endStatus: string | null): RunState {
   const rows = new Map<string, ActivityRow>();
-  const results: Omit<RunState, "activity" | "stage" | "outcome"> = {
+  const results: Omit<RunState, "screenshot" | "activity" | "stage" | "outcome"> = {
     companyName: null,
     sources: null,
     pyramid: null,
@@ -69,6 +72,7 @@ export function stateFromEvents(events: StepEvent[], endStatus: string | null): 
     pickedIndex: null,
     app: null,
   };
+  let screenshotUrl: string | null = null;
 
   for (const event of events) {
     // The fallback starting means the build step that was running has failed.
@@ -88,6 +92,7 @@ export function stateFromEvents(events: StepEvent[], endStatus: string | null): 
       row.modelCall = event.modelCall;
       row.note = undefined;
     }
+    if (event.status === "failed") row.status = "stopped";
     rows.set(event.step, row);
 
     results.companyName = event.companyName ?? results.companyName;
@@ -96,6 +101,7 @@ export function stateFromEvents(events: StepEvent[], endStatus: string | null): 
     results.useCases = event.useCases ?? results.useCases;
     results.pickedIndex = event.pickedUseCaseIndex ?? results.pickedIndex;
     results.app = event.app ?? results.app;
+    screenshotUrl = event.screenshotUrl ?? screenshotUrl;
   }
 
   const ended = endStatus !== null;
@@ -103,6 +109,10 @@ export function stateFromEvents(events: StepEvent[], endStatus: string | null): 
   const activity = [...rows.values()].map((row) =>
     ended && row.status === "running" ? { ...row, status: "stopped" as const } : row,
   );
+
+  let screenshot: RunState["screenshot"] = "none";
+  if (screenshotUrl) screenshot = { url: screenshotUrl };
+  else if (activity.some((row) => row.step === "captureScreenshot" && row.status === "running")) screenshot = "loading";
 
   let outcome: Outcome = null;
   if (ended) {
@@ -112,7 +122,7 @@ export function stateFromEvents(events: StepEvent[], endStatus: string | null): 
     else outcome = "failed";
   }
 
-  return { ...results, activity, stage: stageOf(results), outcome };
+  return { ...results, screenshot, activity, stage: stageOf(results), outcome };
 }
 
 // From Postgres. Only for a run that is over: the page follows the stream for
@@ -133,6 +143,7 @@ export function stateFromSaved(run: SavedRun): RunState {
     attempt: step.attempt,
     modelCall: step.modelCall ?? undefined,
   }));
+  const screenshot = run.app?.screenshotUrl ? { url: run.app.screenshotUrl } : "none";
   const outcome: Outcome =
     run.status === "expired" || run.status === "cancelled"
       ? run.status
@@ -140,7 +151,7 @@ export function stateFromSaved(run: SavedRun): RunState {
         ? "placeholder"
         : "built";
 
-  return { ...results, activity, stage: stageOf(results), outcome };
+  return { ...results, screenshot, activity, stage: stageOf(results), outcome };
 }
 
 function stageOf(results: Pick<RunState, "useCases" | "pickedIndex" | "app">): Stage {
