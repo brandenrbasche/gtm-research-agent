@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { errorMessage } from "@/lib/error-message";
 import type { UseCase } from "@/lib/use-cases";
 
 type Props = {
@@ -47,8 +48,7 @@ export function UseCaseList({ runId, useCases, pickedIndex, runOver }: Props) {
     if (response.ok) {
       setSubmittedIndex(selectedIndex);
     } else {
-      const body = await response.json();
-      setError(body.error ?? "Could not start the build");
+      setError(await errorMessage(response, "Could not start the build"));
     }
     setSubmitting(false);
   }
